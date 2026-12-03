@@ -8,7 +8,7 @@ Template so R&D can build the sample.
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, nowdate
+from frappe.utils import cstr, getdate, nowdate
 
 NPD_TYPE = "NPD"
 RPD_TYPE = "RPD"
@@ -74,7 +74,6 @@ def create_npd_project(doc, new_items: list[str]) -> str:
 			"customer": get_customer(doc),
 			"company": doc.company,
 			"expected_start_date": nowdate(),
-			"expected_end_date": doc.expected_closing,
 			"status": "Open",
 			"notes": _("Sample development for Opportunity {0} ({1}). New development items:").format(
 				doc.name, doc.customer_name or doc.party_name
@@ -84,6 +83,7 @@ def create_npd_project(doc, new_items: list[str]) -> str:
 	)
 	project.flags.ignore_permissions = True
 	project.insert()
+	set_project_end_date(project, doc.expected_closing)
 	doc.add_comment(
 		"Info",
 		_("R&D Project {0} opened for the sample.").format(
@@ -91,3 +91,17 @@ def create_npd_project(doc, new_items: list[str]) -> str:
 		),
 	)
 	return project.name
+
+
+def set_project_end_date(project, expected_closing) -> None:
+	"""End the Project on the later of the Opportunity's closing date and the last template task.
+
+	The end date is set after the template tasks exist: ERPNext refuses a task that ends after its
+	Project, and a close-dated enquiry must not block the sample plan.
+	"""
+	last_task_end = frappe.db.get_value(
+		"Task", {"project": project.name}, "exp_end_date", order_by="exp_end_date desc"
+	)
+	dates = [getdate(d) for d in (expected_closing, last_task_end) if d]
+	if dates:
+		project.db_set("expected_end_date", max(dates))
