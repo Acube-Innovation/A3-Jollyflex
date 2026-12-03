@@ -154,6 +154,13 @@ required_apps = ["frappe/erpnext"]
 # ---------------
 # Hook on document methods and events
 
+doc_events = {
+	"Opportunity": {
+		"validate": "a3_jollyflex.crm.opportunity.validate",
+		"on_update": "a3_jollyflex.crm.opportunity.on_update",
+	},
+}
+
 # doc_events = {
 # 	"*": {
 # 		"on_update": "method",
