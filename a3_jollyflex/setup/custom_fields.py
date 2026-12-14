@@ -1,0 +1,103 @@
+"""Custom fields owned by Jollyflex. Created on install and on every migrate (idempotent)."""
+
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields as _create
+
+CUSTOM_FIELDS = {
+	"Project": [
+		{
+			"fieldname": "opportunity",
+			"label": "Opportunity",
+			"fieldtype": "Link",
+			"options": "Opportunity",
+			"insert_after": "sales_order",
+			"in_standard_filter": 1,
+			"search_index": 1,
+			"description": "The NPD enquiry this R&D project develops a sample for.",
+		},
+	],
+	"Opportunity": [
+		{
+			"fieldname": "tender_no",
+			"label": "Tender No.",
+			"fieldtype": "Data",
+			"insert_after": "probability",
+			"in_standard_filter": 1,
+			"in_global_search": 1,
+			"search_index": 1,
+			"description": "Only for tender enquiries, e.g. a Navy tender number.",
+		},
+		{
+			"fieldname": "tender_due_date",
+			"label": "Tender Due Date",
+			"fieldtype": "Date",
+			"insert_after": "tender_no",
+			"depends_on": "tender_no",
+		},
+	],
+	"Quotation": [
+		{
+			"fieldname": "quotation_type",
+			"label": "Quotation Type",
+			"fieldtype": "Select",
+			"options": "Firm\nBudgetary",
+			"default": "Firm",
+			"reqd": 1,
+			"insert_after": "order_type",
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"print_hide": 1,
+			"description": "Budgetary: indicative prices for the customer's planning, not for ordering.",
+		},
+		{
+			# no own Section Break: Frappe would move a custom section after "terms" past the next tab
+			"fieldname": "enclosures",
+			"label": "Enclosures",
+			"fieldtype": "Small Text",
+			"insert_after": "terms",
+			"print_hide": 1,
+			"description": "One per line, e.g. Drawing JF-DR-0012 Rev B. Printed as a numbered list on the quotation.",
+		},
+	],
+	"Item": [
+		{
+			"fieldname": "jf_master_section",
+			"label": "Jollyflex Master Data",
+			"fieldtype": "Section Break",
+			"insert_after": "description",
+			"collapsible": 1,
+		},
+		{
+			"fieldname": "jf_tally_name",
+			"label": "Tally Name",
+			"fieldtype": "Data",
+			"insert_after": "jf_master_section",
+			"search_index": 1,
+			"print_hide": 1,
+			"description": "Stock item name in Tally and the Excel masters. Used to match delivery orders and stock reports.",
+		},
+		{
+			"fieldname": "jf_spec_no",
+			"label": "Spec No.",
+			"fieldtype": "Data",
+			"insert_after": "jf_tally_name",
+			"print_hide": 1,
+		},
+		{
+			"fieldname": "jf_master_col",
+			"fieldtype": "Column Break",
+			"insert_after": "jf_spec_no",
+		},
+		{
+			"fieldname": "jf_job_order_names",
+			"label": "Job Order Names",
+			"fieldtype": "Small Text",
+			"insert_after": "jf_master_col",
+			"print_hide": 1,
+			"description": "Production names (job orders) made under this item, one per line.",
+		},
+	],
+}
+
+
+def create_custom_fields():
+	_create(CUSTOM_FIELDS, ignore_validate=True, update=True)

@@ -1,0 +1,105 @@
+{#- Shared pieces of the Jollyflex print formats (Quotation, Sales Order / Proforma, Delivery Note). -#}
+
+{%- macro style() -%}
+<style>
+	.jf-print { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; font-size: 11px; line-height: 1.35; }
+	.jf-print table { width: 100%; border-collapse: collapse; }
+	.jf-print .jf-company { font-size: 16px; font-weight: 700; }
+	.jf-print .jf-muted { color: #5f6368; }
+	.jf-print .jf-title { font-size: 17px; font-weight: 700; letter-spacing: 1px; text-align: right; }
+	.jf-print .jf-subtitle { text-align: right; color: #b3261e; font-weight: 700; font-size: 11px; }
+	.jf-print .jf-rule { border: none; border-top: 2px solid #1f3864; margin: 8px 0 10px; }
+	.jf-print .jf-box { border: 1px solid #c8ccd0; padding: 6px 8px; vertical-align: top; }
+	.jf-print .jf-label { color: #5f6368; font-size: 9.5px; text-transform: uppercase; letter-spacing: .4px; }
+	.jf-print .jf-meta td { padding: 2px 6px 2px 0; vertical-align: top; }
+	.jf-print .jf-meta td.jf-label { width: 34%; white-space: nowrap; }
+	.jf-print .jf-items { margin-top: 10px; }
+	.jf-print .jf-items th { background: #1f3864; color: #fff; font-weight: 700; font-size: 10px; padding: 5px 5px; border: 1px solid #1f3864; text-align: left; }
+	.jf-print .jf-items td { border: 1px solid #c8ccd0; padding: 4px 5px; vertical-align: top; }
+	.jf-print .jf-items tr.jf-family td { background: #eef1f6; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
+	.jf-print .jf-items tr.jf-subtotal td { background: #fafafa; font-weight: 700; }
+	.jf-print .jf-items tr { page-break-inside: avoid; }
+	.jf-print .text-right { text-align: right !important; }
+	.jf-print .text-center { text-align: center !important; }
+	.jf-print .jf-code { color: #5f6368; font-size: 9.5px; }
+	.jf-print .jf-totals { width: 46%; margin-left: auto; margin-top: 8px; }
+	.jf-print .jf-totals td { padding: 3px 6px; }
+	.jf-print .jf-totals tr.jf-grand td { border-top: 2px solid #1f3864; font-weight: 700; font-size: 12.5px; }
+	.jf-print .jf-section { margin-top: 12px; }
+	.jf-print .jf-section-title { font-weight: 700; color: #1f3864; text-transform: uppercase; font-size: 10px; letter-spacing: .4px; border-bottom: 1px solid #c8ccd0; margin-bottom: 4px; padding-bottom: 2px; }
+	.jf-print .jf-sign td { padding-top: 38px; vertical-align: bottom; }
+	.jf-print .jf-sign .jf-line { border-top: 1px solid #1a1a1a; padding-top: 3px; display: inline-block; min-width: 170px; text-align: center; }
+	.jf-print .jf-note { border: 1px solid #f0c36d; background: #fff8e1; padding: 5px 8px; margin-top: 8px; }
+</style>
+{%- endmacro -%}
+
+{#- Letter head when one is set; otherwise the company name and address. -#}
+{%- macro header(doc, letter_head, no_letterhead, title, number_label, number, subtitle=None) -%}
+{% if letter_head and not no_letterhead %}<div class="letter-head">{{ letter_head }}</div>{% endif %}
+<table>
+	<tr>
+		<td style="width: 58%; vertical-align: top;">
+			{% if not (letter_head and not no_letterhead) %}
+				<div class="jf-company">{{ doc.company }}</div>
+				{% if doc.company_address_display %}<div class="jf-muted">{{ doc.company_address_display }}</div>{% endif %}
+			{% endif %}
+		</td>
+		<td style="vertical-align: top;">
+			<div class="jf-title">{{ title }}</div>
+			{% if subtitle %}<div class="jf-subtitle">{{ subtitle }}</div>{% endif %}
+			<div class="text-right"><span class="jf-muted">{{ number_label }}</span> <strong>{{ number }}</strong></div>
+		</td>
+	</tr>
+</table>
+<hr class="jf-rule">
+{%- endmacro -%}
+
+{#- Item description cell: name, customer's code, our code, extra description. -#}
+{%- macro item_cell(row) -%}
+	<strong>{{ row.item_name or row.item_code }}</strong>
+	{% if row.customer_item_code %}<div class="jf-code">{{ _("Your code") }}: {{ row.customer_item_code }}</div>{% endif %}
+	{% if row.item_code and row.item_code != row.item_name %}<div class="jf-code">{{ _("Our code") }}: {{ row.item_code }}</div>{% endif %}
+	{% if row.description and (row.description | striptags | trim) not in ((row.item_name or "") | trim, (row.item_code or "") | trim) %}<div class="jf-muted">{{ row.description }}</div>{% endif %}
+{%- endmacro -%}
+
+{#- "100 Meter" plus "(= 50 Nos)" when the line is sold in a unit other than the stock unit. -#}
+{%- macro qty_cell(row) -%}
+	{{ frappe.utils.fmt_money(row.qty, precision=(0 if row.qty == (row.qty | int) else 2)) }} {{ row.uom }}
+	{% if row.uom and row.stock_uom and row.uom != row.stock_uom and row.stock_qty %}
+		<div class="jf-code">= {{ frappe.utils.fmt_money(row.stock_qty, precision=(0 if row.stock_qty == (row.stock_qty | int) else 2)) }} {{ row.stock_uom }}</div>
+	{% endif %}
+{%- endmacro -%}
+
+{#- Quantities per unit, e.g. "120 Meter · 20 Nos"; MTR and NOS are never added together. -#}
+{%- macro qty_by_uom(totals) -%}
+	{% for uom, qty in totals.items() %}{{ frappe.utils.fmt_money(qty, precision=(0 if qty == (qty | int) else 2)) }} {{ uom }}{% if not loop.last %} · {% endif %}{% endfor %}
+{%- endmacro -%}
+
+{%- macro taxes_and_totals(doc) -%}
+<table class="jf-totals">
+	<tr><td class="jf-muted">{{ _("Taxable Value") }}</td><td class="text-right">{{ doc.get_formatted("net_total") }}</td></tr>
+	{% for tax in doc.taxes %}{% if tax.tax_amount %}
+	<tr><td class="jf-muted">{{ tax.description }}</td><td class="text-right">{{ tax.get_formatted("tax_amount", doc) }}</td></tr>
+	{% endif %}{% endfor %}
+	{% if doc.discount_amount %}
+	<tr><td class="jf-muted">{{ _("Discount") }}</td><td class="text-right">- {{ doc.get_formatted("discount_amount") }}</td></tr>
+	{% endif %}
+	{% if doc.rounding_adjustment and not doc.disable_rounded_total %}
+	<tr><td class="jf-muted">{{ _("Rounding") }}</td><td class="text-right">{{ doc.get_formatted("rounding_adjustment") }}</td></tr>
+	{% endif %}
+	<tr class="jf-grand"><td>{{ _("Total") }}</td><td class="text-right">{{ doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") }}</td></tr>
+</table>
+{% if doc.in_words %}<div class="jf-section"><span class="jf-label">{{ _("Amount in words") }}</span><br>{{ doc.in_words }}</div>{% endif %}
+{%- endmacro -%}
+
+{%- macro signature(doc, left_label=None) -%}
+<table class="jf-sign">
+	<tr>
+		<td>{% if left_label %}<span class="jf-line">{{ left_label }}</span>{% endif %}</td>
+		<td class="text-right">
+			<div style="margin-bottom: 34px;">{{ _("For") }} <strong>{{ doc.company }}</strong></div>
+			<span class="jf-line">{{ _("Authorised Signatory") }}</span>
+		</td>
+	</tr>
+</table>
+{%- endmacro -%}

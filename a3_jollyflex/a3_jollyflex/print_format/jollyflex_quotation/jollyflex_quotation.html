@@ -1,0 +1,78 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{%- set budgetary = doc.get("quotation_type") == "Budgetary" -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead,
+		_("BUDGETARY QUOTATION") if budgetary else _("QUOTATION"),
+		_("No."), doc.name,
+		_("Indicative prices, not for ordering") if budgetary else None) }}
+
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 55%;">
+				<div class="jf-label">{{ _("To") }}</div>
+				<strong>{{ doc.customer_name or doc.party_name }}</strong>
+				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
+				{% if doc.contact_display %}<div style="margin-top: 4px;"><span class="jf-label">{{ _("Kind attn.") }}</span> {{ doc.contact_display }}{% if doc.contact_mobile %} · {{ doc.contact_mobile }}{% endif %}{% if doc.contact_email %} · {{ doc.contact_email }}{% endif %}</div>{% endif %}
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Date") }}</td><td>{{ doc.get_formatted("transaction_date") }}</td></tr>
+					{% if doc.valid_till %}<tr><td class="jf-label">{{ _("Valid till") }}</td><td>{{ doc.get_formatted("valid_till") }}</td></tr>{% endif %}
+					{% if doc.opportunity %}<tr><td class="jf-label">{{ _("Your enquiry") }}</td><td>{{ doc.opportunity }}</td></tr>{% endif %}
+					{% if doc.payment_terms_template %}<tr><td class="jf-label">{{ _("Payment") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
+					{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery terms") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
+					<tr><td class="jf-label">{{ _("Currency") }}</td><td>{{ doc.currency }}</td></tr>
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<p style="margin: 10px 0 0;">{{ _("Dear Sir / Madam,") }}<br>{{ _("Thank you for your enquiry. We are pleased to quote as below.") }}</p>
+
+	<table class="jf-items">
+		<thead>
+			<tr>
+				<th style="width: 5%;" class="text-center">{{ _("Sl.") }}</th>
+				<th style="width: 47%;">{{ _("Description") }}</th>
+				<th style="width: 16%;" class="text-right">{{ _("Qty") }}</th>
+				<th style="width: 14%;" class="text-right">{{ _("Rate") }}</th>
+				<th style="width: 18%;" class="text-right">{{ _("Amount") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for row in doc.items %}
+			<tr>
+				<td class="text-center">{{ loop.index }}</td>
+				<td>{{ jf.item_cell(row) }}</td>
+				<td class="text-right">{{ jf.qty_cell(row) }}</td>
+				<td class="text-right">{{ row.get_formatted("rate", doc) }}<div class="jf-code">/ {{ row.uom }}</div></td>
+				<td class="text-right">{{ row.get_formatted("amount", doc) }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	{{ jf.taxes_and_totals(doc) }}
+
+	{% if budgetary %}
+	<div class="jf-note">{{ _("This is a budgetary quotation. Prices are indicative and subject to confirmation of the final specification; please ask for a firm quotation before placing an order.") }}</div>
+	{% endif %}
+
+	{% set enclosures = (doc.get("enclosures") or "").split("\n") | map("trim") | select | list %}
+	{% if enclosures %}
+	<div class="jf-section">
+		<div class="jf-section-title">{{ _("Enclosures") }}</div>
+		<ol style="margin: 0; padding-left: 18px;">{% for e in enclosures %}<li>{{ e }}</li>{% endfor %}</ol>
+	</div>
+	{% endif %}
+
+	{% if doc.terms %}
+	<div class="jf-section">
+		<div class="jf-section-title">{{ _("Terms and Conditions") }}</div>
+		<div>{{ doc.terms }}</div>
+	</div>
+	{% endif %}
+
+	{{ jf.signature(doc) }}
+</div>

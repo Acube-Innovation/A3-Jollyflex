@@ -2,7 +2,8 @@
 
 An Opportunity line is a *new development item* when it has no Item code, or its Item has no
 active, submitted BOM (the product has never been made). Such an Opportunity becomes type NPD,
-the standard Assignment Rule hands it to R&D, and an R&D Project is opened from the Project
+the standard Assignment Rule hands it to management for review, and once management commits to
+the development (Sales Stage "R&D sample in progress") an R&D Project is opened from the Project
 Template so R&D can build the sample.
 """
 
@@ -14,6 +15,7 @@ NPD_TYPE = "NPD"
 RPD_TYPE = "RPD"
 NPD_PROJECT_TEMPLATE = "NPD Development"
 CLOSED_STATUSES = ("Lost", "Closed", "Converted")
+DEVELOPMENT_STAGE = "R&D sample in progress"
 
 
 def validate(doc, method=None):
@@ -29,6 +31,8 @@ def on_update(doc, method=None):
 	if frappe.flags.in_import or frappe.flags.in_patch or frappe.flags.in_install:
 		return
 	if doc.opportunity_type != NPD_TYPE or doc.status in CLOSED_STATUSES:
+		return
+	if doc.sales_stage != DEVELOPMENT_STAGE:  # only NPDs management has committed to go to R&D
 		return
 	new_items = doc.flags.new_development_items
 	if new_items is None:
@@ -50,7 +54,9 @@ def get_new_development_items(doc) -> list[str]:
 
 
 def get_npd_project(opportunity: str) -> str | None:
-	return frappe.db.get_value("Project", {"project_name": ["like", f"{opportunity} - %"]}, "name")
+	return frappe.db.get_value("Project", {"opportunity": opportunity}, "name") or frappe.db.get_value(
+		"Project", {"project_name": ["like", f"{opportunity} - %"]}, "name"
+	)
 
 
 def get_customer(doc) -> str | None:
@@ -72,6 +78,7 @@ def create_npd_project(doc, new_items: list[str]) -> str:
 			if frappe.db.exists("Project Template", NPD_PROJECT_TEMPLATE)
 			else None,
 			"customer": get_customer(doc),
+			"opportunity": doc.name,
 			"company": doc.company,
 			"expected_start_date": nowdate(),
 			"status": "Open",
