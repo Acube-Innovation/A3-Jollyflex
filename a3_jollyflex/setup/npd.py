@@ -1,4 +1,4 @@
-"""NPD setup that cannot be a fixture: the Project Template and its Assignment Rule.
+"""NPD setup that cannot be a fixture: the trial Item Group, the Project Template and its Assignment Rule.
 
 Created only when missing, so edits made on the site (task plan, assigned users) survive migrate.
 Not fixtures because fixtures load alphabetically and the Project Template validates that its
@@ -8,6 +8,7 @@ template Tasks already exist, and because the rule's users are site data.
 import frappe
 
 from a3_jollyflex.crm.opportunity import NPD_PROJECT_TEMPLATE
+from a3_jollyflex.crm.sales_order import NPD_TRIAL_GROUP
 
 # (subject, start day, duration in days)
 NPD_TASKS = [
@@ -22,8 +23,21 @@ NPD_ASSIGNMENT_RULE = "NPD Review"
 
 
 def setup_npd():
+	create_trial_item_group()
 	create_project_template()
 	create_assignment_rule()
+
+
+def create_trial_item_group():
+	"""Products not yet developed; the Sales Order Approval workflow sends them through TC."""
+	if frappe.db.exists("Item Group", NPD_TRIAL_GROUP):
+		return
+	parent = "Products" if frappe.db.exists("Item Group", "Products") else frappe.db.get_value(
+		"Item Group", {"is_group": 1, "parent_item_group": ["in", ["", None]]}, "name"
+	)
+	frappe.get_doc(
+		{"doctype": "Item Group", "item_group_name": NPD_TRIAL_GROUP, "parent_item_group": parent}
+	).insert(ignore_permissions=True)
 
 
 def create_project_template():

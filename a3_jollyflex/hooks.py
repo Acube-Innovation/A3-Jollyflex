@@ -206,6 +206,9 @@ doc_events = {
 	"Quotation": {
 		"validate": "a3_jollyflex.crm.quotation.validate",
 	},
+	"Sales Order": {
+		"on_update": "a3_jollyflex.crm.sales_order.on_update",
+	},
 }
 
 # doc_events = {
