@@ -44,6 +44,10 @@ required_apps = ["frappe/erpnext"]
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+	"Project": "public/js/fim_receipt.js",
+	"Opportunity": "public/js/fim_receipt.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -90,8 +94,46 @@ jinja = {
 
 # before_install = "a3_jollyflex.install.before_install"
 # after_install = "a3_jollyflex.install.after_install"
-after_install = "a3_jollyflex.setup.custom_fields.create_custom_fields"
-after_migrate = "a3_jollyflex.setup.custom_fields.create_custom_fields"
+after_install = [
+	"a3_jollyflex.setup.custom_fields.create_custom_fields",
+	"a3_jollyflex.setup.npd.setup_npd",
+	"a3_jollyflex.stock.fim.setup_fim",
+]
+after_migrate = [
+	"a3_jollyflex.setup.custom_fields.create_custom_fields",
+	"a3_jollyflex.setup.npd.setup_npd",
+	"a3_jollyflex.stock.fim.setup_fim",
+]
+
+# Owned by the app: re-applied on every migrate, edits made on the site are overwritten.
+fixtures = [
+	{"dt": "Opportunity Type", "filters": [["name", "in", ["NPD", "RPD"]]]},
+	{
+		"dt": "Sales Stage",
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					"Enquiry received",
+					"Qualified",
+					"R&D sample in progress",
+					"Quotation sent",
+					"Awaiting customer feedback / TC",
+					"Negotiation",
+				],
+			]
+		],
+	},
+	{"dt": "Price List", "filters": [["name", "in", ["NPD Estimate", "Sample", "Export Selling"]]]},
+	{"dt": "Workflow State", "filters": [["name", "in", ["Draft", "Awaiting TC", "Approved", "Cancelled"]]]},
+	{
+		"dt": "Workflow Action Master",
+		"filters": [["name", "in", ["Submit", "Send for TC", "Approve", "Reject", "Cancel"]]],
+	},
+	{"dt": "Workflow", "filters": [["name", "in", ["Sales Order Approval"]]]},
+	{"dt": "Report", "filters": [["name", "in", ["Enquiry Register", "NPD Register"]]]},
+]
 
 # Uninstallation
 # ------------
@@ -166,6 +208,13 @@ doc_events = {
 	"Opportunity": {
 		"validate": "a3_jollyflex.crm.opportunity.validate",
 		"on_update": "a3_jollyflex.crm.opportunity.on_update",
+	},
+	"Quotation": {
+		"validate": "a3_jollyflex.crm.quotation.validate",
+	},
+	"Sales Order": {
+		"on_update": "a3_jollyflex.crm.sales_order.on_update",
+		"before_submit": "a3_jollyflex.crm.sales_order.before_submit",
 	},
 }
 

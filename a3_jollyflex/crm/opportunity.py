@@ -69,28 +69,35 @@ def get_customer(doc) -> str | None:
 
 def create_npd_project(doc, new_items: list[str]) -> str:
 	title = cstr(doc.title or doc.customer_name or doc.party_name)
+	return create_rnd_project(
+		doc, f"{doc.name} - {title}", get_customer(doc), {"opportunity": doc.name}, doc.expected_closing, new_items
+	)
+
+
+def create_rnd_project(doc, project_name: str, customer, links: dict, end_date, new_items: list[str]) -> str:
+	"""Open an R&D Project from the NPD template for the sample, linked to the document by `links`."""
 	lines = "".join(f"<li>{frappe.utils.escape_html(i)}</li>" for i in new_items)
 	project = frappe.get_doc(
 		{
 			"doctype": "Project",
-			"project_name": f"{doc.name} - {title}"[:140],
+			"project_name": project_name[:140],
 			"project_template": NPD_PROJECT_TEMPLATE
 			if frappe.db.exists("Project Template", NPD_PROJECT_TEMPLATE)
 			else None,
-			"customer": get_customer(doc),
-			"opportunity": doc.name,
+			"customer": customer,
 			"company": doc.company,
 			"expected_start_date": nowdate(),
 			"status": "Open",
-			"notes": _("Sample development for Opportunity {0} ({1}). New development items:").format(
-				doc.name, doc.customer_name or doc.party_name
+			"notes": _("Sample development for {0} {1} ({2}). New development items:").format(
+				_(doc.doctype), doc.name, doc.customer_name or customer or ""
 			)
 			+ f"<ul>{lines}</ul>",
+			**links,
 		}
 	)
 	project.flags.ignore_permissions = True
 	project.insert()
-	set_project_end_date(project, doc.expected_closing)
+	set_project_end_date(project, end_date)
 	doc.add_comment(
 		"Info",
 		_("R&D Project {0} opened for the sample.").format(
@@ -101,7 +108,7 @@ def create_npd_project(doc, new_items: list[str]) -> str:
 
 
 def set_project_end_date(project, expected_closing) -> None:
-	"""End the Project on the later of the Opportunity's closing date and the last template task.
+	"""End the Project on the later of the document's closing / delivery date and the last template task.
 
 	The end date is set after the template tasks exist: ERPNext refuses a task that ends after its
 	Project, and a close-dated enquiry must not block the sample plan.

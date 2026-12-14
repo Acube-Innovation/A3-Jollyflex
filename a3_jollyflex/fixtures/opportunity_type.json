@@ -1,0 +1,16 @@
+[
+ {
+  "description": "New Product Development: R&D builds a trial and a costed sample before the quotation",
+  "docstatus": 0,
+  "doctype": "Opportunity Type",
+  "modified": "2026-12-03 10:47:40.561716",
+  "name": "NPD"
+ },
+ {
+  "description": "Regular Product Development: existing product, quoted from the price list",
+  "docstatus": 0,
+  "doctype": "Opportunity Type",
+  "modified": "2026-12-03 10:47:40.567325",
+  "name": "RPD"
+ }
+]

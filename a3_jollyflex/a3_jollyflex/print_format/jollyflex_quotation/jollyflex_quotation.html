@@ -59,11 +59,11 @@
 	<div class="jf-note">{{ _("This is a budgetary quotation. Prices are indicative and subject to confirmation of the final specification; please ask for a firm quotation before placing an order.") }}</div>
 	{% endif %}
 
-	{% set enclosures = (doc.get("enclosures") or "").split("\n") | map("trim") | select | list %}
+	{% set enclosures = doc.get("enclosures") or [] %}
 	{% if enclosures %}
 	<div class="jf-section">
 		<div class="jf-section-title">{{ _("Enclosures") }}</div>
-		<ol style="margin: 0; padding-left: 18px;">{% for e in enclosures %}<li>{{ e }}</li>{% endfor %}</ol>
+		<ol style="margin: 0; padding-left: 18px;">{% for e in enclosures %}<li>{% if e.enclosure_type %}{{ _(e.enclosure_type) }}: {% endif %}{{ e.description }}</li>{% endfor %}</ol>
 	</div>
 	{% endif %}
 
