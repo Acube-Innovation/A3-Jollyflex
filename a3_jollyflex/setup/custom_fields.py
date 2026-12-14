@@ -45,6 +45,36 @@ CUSTOM_FIELDS = {
 			"insert_after": "tender_no",
 			"depends_on": "tender_no",
 		},
+		{
+			"fieldname": "enclosures_section",
+			"label": "Enclosures",
+			"fieldtype": "Section Break",
+			"insert_after": "items",  # not after "total": Frappe pushes a section after a tab's last field into the next tab
+		},
+		{
+			"fieldname": "enclosures",
+			"label": "Enclosures",
+			"fieldtype": "Table",
+			"options": "Enclosure",
+			"insert_after": "enclosures_section",
+			"description": "The customer's RFQ, drawings and specifications.",
+		},
+	],
+	"Lead": [
+		{
+			"fieldname": "enclosures_section",
+			"label": "Enclosures",
+			"fieldtype": "Section Break",
+			"insert_after": "utm_content",
+		},
+		{
+			"fieldname": "enclosures",
+			"label": "Enclosures",
+			"fieldtype": "Table",
+			"options": "Enclosure",
+			"insert_after": "enclosures_section",
+			"description": "The customer's RFQ, drawings and specifications.",
+		},
 	],
 	"Quotation": [
 		{
@@ -64,10 +94,11 @@ CUSTOM_FIELDS = {
 			# no own Section Break: Frappe would move a custom section after "terms" past the next tab
 			"fieldname": "enclosures",
 			"label": "Enclosures",
-			"fieldtype": "Small Text",
+			"fieldtype": "Table",
+			"options": "Enclosure",
 			"insert_after": "terms",
 			"print_hide": 1,
-			"description": "One per line, e.g. Drawing JF-DR-0012 Rev B. Printed as a numbered list on the quotation.",
+			"description": "Documents sent with the quotation. Printed as a numbered list.",
 		},
 	],
 	"Item": [
