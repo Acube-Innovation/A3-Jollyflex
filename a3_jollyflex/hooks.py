@@ -203,6 +203,9 @@ doc_events = {
 		"validate": "a3_jollyflex.crm.opportunity.validate",
 		"on_update": "a3_jollyflex.crm.opportunity.on_update",
 	},
+	"Quotation": {
+		"validate": "a3_jollyflex.crm.quotation.validate",
+	},
 }
 
 # doc_events = {

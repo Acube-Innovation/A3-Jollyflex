@@ -91,6 +91,18 @@ CUSTOM_FIELDS = {
 			"description": "Budgetary: indicative prices for the customer's planning, not for ordering.",
 		},
 		{
+			"fieldname": "price_source",
+			"label": "Price Source",
+			"fieldtype": "Select",
+			"options": "\nEstimate\nPrice List",
+			"insert_after": "quotation_type",
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"print_hide": 1,
+			"description": "Estimate: priced from the R&D sample costing (NPD). Price List: priced from the price list (RPD). "
+			"Set from the Opportunity type when left blank.",
+		},
+		{
 			# no own Section Break: Frappe would move a custom section after "terms" past the next tab
 			"fieldname": "enclosures",
 			"label": "Enclosures",
