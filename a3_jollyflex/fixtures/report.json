@@ -1,0 +1,86 @@
+[
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "documentation_url": null,
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": "{\"filters\": [], \"fields\": [[\"name\", \"Lead\"], [\"docstatus\", \"Lead\"], [\"creation\", \"Lead\"], [\"company_name\", \"Lead\"], [\"lead_name\", \"Lead\"], [\"mobile_no\", \"Lead\"], [\"whatsapp_no\", \"Lead\"], [\"utm_source\", \"Lead\"], [\"request_type\", \"Lead\"], [\"market_segment\", \"Lead\"], [\"territory\", \"Lead\"], [\"lead_owner\", \"Lead\"], [\"status\", \"Lead\"], [\"qualification_status\", \"Lead\"]], \"order_by\": \"`tabLead`.`creation` desc\", \"add_totals_row\": 0, \"page_length\": 20, \"column_widths\": {\"name\": 150, \"creation\": 105, \"company_name\": 190, \"lead_name\": 120, \"utm_source\": 100, \"request_type\": 130, \"market_segment\": 120, \"territory\": 95, \"lead_owner\": 180, \"status\": 95, \"qualification_status\": 110, \"whatsapp_no\": 130, \"mobile_no\": 130}, \"group_by\": null}",
+  "letter_head": null,
+  "modified": "2026-12-07 17:02:20.938116",
+  "module": "CRM",
+  "name": "Enquiry Register",
+  "prepared_report": 0,
+  "query": null,
+  "ref_doctype": "Lead",
+  "reference_report": null,
+  "report_name": "Enquiry Register",
+  "report_script": null,
+  "report_type": "Report Builder",
+  "roles": [
+   {
+    "role": "Support Team"
+   },
+   {
+    "role": "Sales User"
+   },
+   {
+    "role": "Sales Manager"
+   },
+   {
+    "role": "System Manager"
+   },
+   {
+    "role": "R&D User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "documentation_url": null,
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": "{\"filters\": [[\"Opportunity\", \"opportunity_type\", \"=\", \"NPD\"]], \"fields\": [[\"name\", \"Opportunity\"], [\"docstatus\", \"Opportunity\"], [\"transaction_date\", \"Opportunity\"], [\"customer_name\", \"Opportunity\"], [\"title\", \"Opportunity\"], [\"sales_stage\", \"Opportunity\"], [\"expected_closing\", \"Opportunity\"], [\"probability\", \"Opportunity\"], [\"status\", \"Opportunity\"], [\"_assign\", \"Opportunity\"]], \"order_by\": \"`tabOpportunity`.`transaction_date` desc, `tabOpportunity`.`name` desc\", \"add_totals_row\": 0, \"page_length\": 20, \"column_widths\": {\"name\": 150, \"transaction_date\": 100, \"customer_name\": 170, \"title\": 260, \"sales_stage\": 160, \"expected_closing\": 110, \"probability\": 90, \"status\": 90, \"_assign\": 120}, \"group_by\": null}",
+  "letter_head": null,
+  "modified": "2026-12-03 11:01:50.795516",
+  "module": "CRM",
+  "name": "NPD Register",
+  "prepared_report": 0,
+  "query": null,
+  "ref_doctype": "Opportunity",
+  "reference_report": null,
+  "report_name": "NPD Register",
+  "report_script": null,
+  "report_type": "Report Builder",
+  "roles": [
+   {
+    "role": "Sales Manager"
+   },
+   {
+    "role": "Sales User"
+   },
+   {
+    "role": "R&D User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ }
+]

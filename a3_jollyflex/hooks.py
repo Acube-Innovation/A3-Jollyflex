@@ -90,8 +90,44 @@ jinja = {
 
 # before_install = "a3_jollyflex.install.before_install"
 # after_install = "a3_jollyflex.install.after_install"
-after_install = "a3_jollyflex.setup.custom_fields.create_custom_fields"
-after_migrate = "a3_jollyflex.setup.custom_fields.create_custom_fields"
+after_install = [
+	"a3_jollyflex.setup.custom_fields.create_custom_fields",
+	"a3_jollyflex.setup.npd.setup_npd",
+]
+after_migrate = [
+	"a3_jollyflex.setup.custom_fields.create_custom_fields",
+	"a3_jollyflex.setup.npd.setup_npd",
+]
+
+# Owned by the app: re-applied on every migrate, edits made on the site are overwritten.
+fixtures = [
+	{"dt": "Opportunity Type", "filters": [["name", "in", ["NPD", "RPD"]]]},
+	{
+		"dt": "Sales Stage",
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					"Enquiry received",
+					"Qualified",
+					"R&D sample in progress",
+					"Quotation sent",
+					"Awaiting customer feedback / TC",
+					"Negotiation",
+				],
+			]
+		],
+	},
+	{"dt": "Price List", "filters": [["name", "in", ["NPD Estimate", "Sample", "Export Selling"]]]},
+	{"dt": "Workflow State", "filters": [["name", "in", ["Draft", "Awaiting TC", "Approved", "Cancelled"]]]},
+	{
+		"dt": "Workflow Action Master",
+		"filters": [["name", "in", ["Submit", "Send for TC", "Approve", "Reject", "Cancel"]]],
+	},
+	{"dt": "Workflow", "filters": [["name", "in", ["Sales Order Approval"]]]},
+	{"dt": "Report", "filters": [["name", "in", ["Enquiry Register", "NPD Register"]]]},
+]
 
 # Uninstallation
 # ------------

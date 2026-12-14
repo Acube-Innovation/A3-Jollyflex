@@ -1,0 +1,77 @@
+"""NPD setup that cannot be a fixture: the Project Template and its Assignment Rule.
+
+Created only when missing, so edits made on the site (task plan, assigned users) survive migrate.
+Not fixtures because fixtures load alphabetically and the Project Template validates that its
+template Tasks already exist, and because the rule's users are site data.
+"""
+
+import frappe
+
+from a3_jollyflex.crm.opportunity import NPD_PROJECT_TEMPLATE
+
+# (subject, start day, duration in days)
+NPD_TASKS = [
+	("Requirement review with Sales (RFQ, drawing)", 0, 2),
+	("Customer sample received (FIM)", 1, 2),
+	("Trial BOM and hose trial", 2, 7),
+	("Sample costing - NPD Estimate rate", 9, 2),
+	("Sample despatch with the quotation", 11, 2),
+	("Technical Confirmation from customer", 13, 14),
+]
+NPD_ASSIGNMENT_RULE = "NPD Review"
+
+
+def setup_npd():
+	create_project_template()
+	create_assignment_rule()
+
+
+def create_project_template():
+	if frappe.db.exists("Project Template", NPD_PROJECT_TEMPLATE):
+		return
+	rows = []
+	for subject, start, duration in NPD_TASKS:
+		task = frappe.db.get_value("Task", {"subject": subject, "is_template": 1}, "name")
+		if not task:
+			task = (
+				frappe.get_doc(
+					{
+						"doctype": "Task",
+						"subject": subject,
+						"is_template": 1,
+						"status": "Template",
+						"priority": "Low",
+						"start": start,
+						"duration": duration,
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		rows.append({"task": task, "subject": subject})
+	frappe.get_doc(
+		{"doctype": "Project Template", "name": NPD_PROJECT_TEMPLATE, "tasks": rows}
+	).insert(ignore_permissions=True)
+
+
+def create_assignment_rule():
+	if frappe.db.exists("Assignment Rule", NPD_ASSIGNMENT_RULE):
+		return
+	# no users: the site admin adds the Plant Head; the rule assigns nobody until then
+	frappe.get_doc(
+		{
+			"doctype": "Assignment Rule",
+			"name": NPD_ASSIGNMENT_RULE,
+			"document_type": "Opportunity",
+			"description": "New NPD enquiries go to the Plant Head for review.",
+			"priority": 1,
+			"rule": "Round Robin",
+			"assign_condition": 'opportunity_type == "NPD"',
+			"close_condition": 'status in ("Converted", "Lost", "Closed")',
+			"due_date_based_on": "expected_closing",
+			"assignment_days": [
+				{"day": d}
+				for d in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+			],
+		}
+	).insert(ignore_permissions=True)

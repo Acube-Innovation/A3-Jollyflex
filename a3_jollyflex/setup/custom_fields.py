@@ -15,6 +15,18 @@ CUSTOM_FIELDS = {
 			"description": "The NPD enquiry this R&D project develops a sample for.",
 		},
 	],
+	"Issue": [
+		{
+			"fieldname": "sales_order",
+			"label": "Sales Order",
+			"fieldtype": "Link",
+			"options": "Sales Order",
+			"insert_after": "customer",
+			"in_standard_filter": 1,
+			"search_index": 1,
+			"description": "The order this complaint or query is about.",
+		},
+	],
 	"Opportunity": [
 		{
 			"fieldname": "tender_no",

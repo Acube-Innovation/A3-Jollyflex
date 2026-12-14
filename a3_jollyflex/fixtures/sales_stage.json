@@ -1,0 +1,44 @@
+[
+ {
+  "docstatus": 0,
+  "doctype": "Sales Stage",
+  "modified": "2026-12-03 10:47:21.644931",
+  "name": "Qualified",
+  "stage_name": "Qualified"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Sales Stage",
+  "modified": "2026-12-03 10:47:21.646260",
+  "name": "R&D sample in progress",
+  "stage_name": "R&D sample in progress"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Sales Stage",
+  "modified": "2026-12-03 10:47:21.647700",
+  "name": "Quotation sent",
+  "stage_name": "Quotation sent"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Sales Stage",
+  "modified": "2026-12-03 10:47:21.649068",
+  "name": "Awaiting customer feedback / TC",
+  "stage_name": "Awaiting customer feedback / TC"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Sales Stage",
+  "modified": "2026-12-03 10:47:21.650327",
+  "name": "Negotiation",
+  "stage_name": "Negotiation"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Sales Stage",
+  "modified": "2026-12-03 10:47:21.641046",
+  "name": "Enquiry received",
+  "stage_name": "Enquiry received"
+ }
+]
