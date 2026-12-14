@@ -74,6 +74,12 @@ required_apps = ["frappe/erpnext"]
 # ----------
 
 # add methods and filters to jinja environment
+jinja = {
+	"methods": [
+		"a3_jollyflex.print_utils.group_by_family",
+		"a3_jollyflex.print_utils.total_qty_by_uom",
+	],
+}
 # jinja = {
 # 	"methods": "a3_jollyflex.utils.jinja_methods",
 # 	"filters": "a3_jollyflex.utils.jinja_filters"
@@ -84,6 +90,8 @@ required_apps = ["frappe/erpnext"]
 
 # before_install = "a3_jollyflex.install.before_install"
 # after_install = "a3_jollyflex.install.after_install"
+after_install = "a3_jollyflex.setup.custom_fields.create_custom_fields"
+after_migrate = "a3_jollyflex.setup.custom_fields.create_custom_fields"
 
 # Uninstallation
 # ------------

@@ -1,0 +1,104 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Also the Proforma Invoice layout: ERPNext renders a proforma from a Sales Order copy with proforma_no set. -#}
+{%- set is_proforma = doc.get("proforma_no") -%}
+{%- set hide_qty = doc.get("hide_item_qty") -%}
+{%- set ship_country = frappe.db.get_value("Address", doc.shipping_address_name, "country") if doc.shipping_address_name else None -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead,
+		_("PROFORMA INVOICE") if is_proforma else _("SALES ORDER"),
+		_("No."), doc.proforma_no if is_proforma else doc.name,
+		(_("Against Sales Order") ~ " " ~ doc.name) if is_proforma else None) }}
+
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 36%;">
+				<div class="jf-label">{{ _("Bill To") }}</div>
+				<strong>{{ doc.customer_name }}</strong>
+				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
+				{% if doc.tax_id %}<div><span class="jf-label">{{ _("GSTIN") }}</span> {{ doc.tax_id }}</div>{% endif %}
+			</td>
+			<td class="jf-box" style="width: 32%;">
+				<div class="jf-label">{{ _("Delivery To") }}</div>
+				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Date") }}</td><td>{{ frappe.utils.formatdate(doc.proforma_date) if is_proforma else doc.get_formatted("transaction_date") }}</td></tr>
+					{% if doc.customer_group %}<tr><td class="jf-label">{{ _("Sales type") }}</td><td>{{ doc.customer_group }}</td></tr>{% endif %}
+					{% if doc.po_no %}<tr><td class="jf-label">{{ _("PO No.") }}</td><td>{{ doc.po_no }}</td></tr>{% endif %}
+					{% if doc.po_date %}<tr><td class="jf-label">{{ _("PO Date") }}</td><td>{{ doc.get_formatted("po_date") }}</td></tr>{% endif %}
+					{% if doc.delivery_date %}<tr><td class="jf-label">{{ _("Delivery") }}</td><td>{{ doc.get_formatted("delivery_date") }}</td></tr>{% endif %}
+					{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery terms") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
+					{% if ship_country and doc.customer_group == "Export" %}<tr><td class="jf-label">{{ _("Final destination") }}</td><td>{{ ship_country }}</td></tr>{% endif %}
+					{% if doc.payment_terms_template %}<tr><td class="jf-label">{{ _("Payment") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	{% set colspan = 3 if hide_qty else 5 %}
+	<table class="jf-items">
+		<thead>
+			<tr>
+				<th style="width: 5%;" class="text-center">{{ _("Sl.") }}</th>
+				<th>{{ _("Description") }}</th>
+				{% if not hide_qty %}
+				<th style="width: 9%;" class="text-center">{{ _("MTR / NOS") }}</th>
+				<th style="width: 13%;" class="text-right">{{ _("Qty") }}</th>
+				<th style="width: 13%;" class="text-right">{{ _("Rate") }}</th>
+				{% endif %}
+				<th style="width: 17%;" class="text-right">{{ _("Amount") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% set ns = namespace(sl=0) %}
+			{% for group in group_by_family(doc.items) %}
+			<tr class="jf-family"><td colspan="{{ colspan + 1 }}">{{ group.family }}</td></tr>
+			{% for row in group.rows %}
+			{% set ns.sl = ns.sl + 1 %}
+			<tr>
+				<td class="text-center">{{ ns.sl }}</td>
+				<td>{{ jf.item_cell(row) }}</td>
+				{% if not hide_qty %}
+				<td class="text-center">{{ row.uom }}</td>
+				<td class="text-right">{{ jf.qty_cell(row) }}</td>
+				<td class="text-right">{{ row.get_formatted("rate", doc) }}</td>
+				{% endif %}
+				<td class="text-right">{{ row.get_formatted("amount", doc) }}</td>
+			</tr>
+			{% endfor %}
+			<tr class="jf-subtotal">
+				<td></td>
+				<td>{{ _("Total") }} – {{ group.family }}</td>
+				{% if not hide_qty %}
+				<td></td>
+				<td class="text-right">{{ jf.qty_by_uom(group.qty_by_uom) }}</td>
+				<td></td>
+				{% endif %}
+				<td class="text-right">{{ frappe.utils.fmt_money(group.amount, currency=doc.currency) }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	{{ jf.taxes_and_totals(doc) }}
+
+	{% if doc.payment_schedule and doc.payment_schedule | length > 1 %}
+	<div class="jf-section">
+		<div class="jf-section-title">{{ _("Payment Schedule") }}</div>
+		{% for p in doc.payment_schedule %}
+		<div>{{ p.payment_term or p.description }} – {{ p.get_formatted("payment_amount", doc) }} {{ _("due") }} {{ p.get_formatted("due_date") }}</div>
+		{% endfor %}
+	</div>
+	{% endif %}
+
+	{% if doc.terms %}
+	<div class="jf-section">
+		<div class="jf-section-title">{{ _("Note") }}</div>
+		<div>{{ doc.terms }}</div>
+	</div>
+	{% endif %}
+
+	{{ jf.signature(doc, _("Prepared by") ~ ": " ~ (frappe.db.get_value("User", doc.owner, "full_name") or doc.owner)) }}
+</div>
