@@ -208,6 +208,7 @@ doc_events = {
 	},
 	"Sales Order": {
 		"on_update": "a3_jollyflex.crm.sales_order.on_update",
+		"before_submit": "a3_jollyflex.crm.sales_order.before_submit",
 	},
 }
 
