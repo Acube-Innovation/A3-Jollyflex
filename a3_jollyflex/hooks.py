@@ -44,6 +44,10 @@ required_apps = ["frappe/erpnext"]
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+	"Project": "public/js/fim_receipt.js",
+	"Opportunity": "public/js/fim_receipt.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -93,10 +97,12 @@ jinja = {
 after_install = [
 	"a3_jollyflex.setup.custom_fields.create_custom_fields",
 	"a3_jollyflex.setup.npd.setup_npd",
+	"a3_jollyflex.stock.fim.setup_fim",
 ]
 after_migrate = [
 	"a3_jollyflex.setup.custom_fields.create_custom_fields",
 	"a3_jollyflex.setup.npd.setup_npd",
+	"a3_jollyflex.stock.fim.setup_fim",
 ]
 
 # Owned by the app: re-applied on every migrate, edits made on the site are overwritten.
