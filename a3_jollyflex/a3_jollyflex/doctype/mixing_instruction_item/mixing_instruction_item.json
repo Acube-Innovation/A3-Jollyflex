@@ -1,0 +1,28 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 10:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["item_code", "item_name", "qty_per_unit", "required_qty", "supplier_held_qty", "qty_to_send", "stock_uom"],
+ "fields": [
+  {"fieldname": "item_code", "fieldtype": "Link", "in_list_view": 1, "label": "Raw Material", "options": "Item", "reqd": 1, "columns": 2},
+  {"fieldname": "item_name", "fieldtype": "Data", "label": "Item Name", "fetch_from": "item_code.item_name", "read_only": 1},
+  {"fieldname": "qty_per_unit", "fieldtype": "Float", "in_list_view": 1, "label": "Qty per Unit of Compound", "reqd": 1, "columns": 2},
+  {"fieldname": "required_qty", "fieldtype": "Float", "in_list_view": 1, "label": "Required Qty", "read_only": 1, "columns": 2},
+  {"fieldname": "supplier_held_qty", "fieldtype": "Float", "in_list_view": 1, "label": "Held by Job Worker", "columns": 2, "description": "Already at the job worker; not sent by Jollyflex."},
+  {"fieldname": "qty_to_send", "fieldtype": "Float", "in_list_view": 1, "label": "Jollyflex to Send", "read_only": 1, "columns": 2},
+  {"fieldname": "stock_uom", "fieldtype": "Link", "label": "UOM", "options": "UOM", "fetch_from": "item_code.stock_uom", "read_only": 1}
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-15 10:00:00",
+ "modified_by": "Administrator",
+ "module": "A3 Jollyflex",
+ "name": "Mixing Instruction Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

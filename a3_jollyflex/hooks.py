@@ -47,6 +47,8 @@ required_apps = ["frappe/erpnext"]
 doctype_js = {
 	"Project": "public/js/fim_receipt.js",
 	"Opportunity": "public/js/fim_receipt.js",
+	"Quality Inspection": "public/js/buying.js",
+	"Subcontracting Order": "public/js/buying.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -98,11 +100,13 @@ after_install = [
 	"a3_jollyflex.setup.custom_fields.create_custom_fields",
 	"a3_jollyflex.setup.npd.setup_npd",
 	"a3_jollyflex.stock.fim.setup_fim",
+	"a3_jollyflex.buying.stores.setup_stores",
 ]
 after_migrate = [
 	"a3_jollyflex.setup.custom_fields.create_custom_fields",
 	"a3_jollyflex.setup.npd.setup_npd",
 	"a3_jollyflex.stock.fim.setup_fim",
+	"a3_jollyflex.buying.stores.setup_stores",
 ]
 
 # Owned by the app: re-applied on every migrate, edits made on the site are overwritten.
@@ -215,6 +219,9 @@ doc_events = {
 	"Sales Order": {
 		"on_update": "a3_jollyflex.crm.sales_order.on_update",
 		"before_submit": "a3_jollyflex.crm.sales_order.before_submit",
+	},
+	"Material Request": {
+		"validate": "a3_jollyflex.buying.material_request.validate",
 	},
 }
 

@@ -1,0 +1,41 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-15 10:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "title_field": "item_code",
+ "field_order": ["naming_series", "subcontracting_order", "supplier", "company", "column_break_1", "item_code", "qty", "status", "materials_section", "items", "specification_section", "specification", "enclosures", "amended_from"],
+ "fields": [
+  {"fieldname": "naming_series", "fieldtype": "Select", "label": "Series", "options": "MIX-.YYYY.-", "default": "MIX-.YYYY.-", "reqd": 1, "hidden": 1},
+  {"fieldname": "subcontracting_order", "fieldtype": "Link", "label": "Job Work Order", "options": "Subcontracting Order", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1, "search_index": 1},
+  {"fieldname": "supplier", "fieldtype": "Link", "label": "Job Worker", "options": "Supplier", "fetch_from": "subcontracting_order.supplier", "read_only": 1, "in_standard_filter": 1},
+  {"fieldname": "company", "fieldtype": "Link", "label": "Company", "options": "Company", "fetch_from": "subcontracting_order.company", "read_only": 1},
+  {"fieldname": "column_break_1", "fieldtype": "Column Break"},
+  {"fieldname": "item_code", "fieldtype": "Link", "label": "Compound", "options": "Item", "reqd": 1, "in_list_view": 1, "description": "A finished item on the Job Work Order."},
+  {"fieldname": "qty", "fieldtype": "Float", "label": "Compound Qty", "description": "Defaults to the qty on the Job Work Order."},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Draft\nIssued\nSuperseded\nCancelled", "default": "Draft", "read_only": 1, "in_list_view": 1, "in_standard_filter": 1, "allow_on_submit": 1, "no_copy": 1},
+  {"fieldname": "materials_section", "fieldtype": "Section Break", "label": "Raw Materials"},
+  {"fieldname": "items", "fieldtype": "Table", "label": "Raw Materials", "options": "Mixing Instruction Item", "description": "Left empty, filled from the Job Work Order's supplied items on save."},
+  {"fieldname": "specification_section", "fieldtype": "Section Break", "label": "Mixing Specification"},
+  {"fieldname": "specification", "fieldtype": "Text Editor", "label": "Specification"},
+  {"fieldname": "enclosures", "fieldtype": "Table", "label": "Enclosures", "options": "Enclosure"},
+  {"fieldname": "amended_from", "fieldtype": "Link", "label": "Amended From", "options": "Mixing Instruction", "read_only": 1, "no_copy": 1, "print_hide": 1}
+ ],
+ "links": [],
+ "modified": "2026-12-15 10:00:00",
+ "modified_by": "Administrator",
+ "module": "A3 Jollyflex",
+ "name": "Mixing Instruction",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "Purchase Manager", "read": 1, "write": 1, "create": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "print": 1, "email": 1, "report": 1, "export": 1},
+  {"role": "Purchase User", "read": 1, "write": 1, "create": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "print": 1, "email": 1, "report": 1, "export": 1},
+  {"role": "Stock User", "read": 1, "write": 0, "create": 0, "submit": 0, "cancel": 0, "amend": 0, "delete": 0, "print": 1, "email": 1, "report": 1, "export": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
