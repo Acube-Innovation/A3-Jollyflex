@@ -20,12 +20,14 @@ NPD_TASKS = [
 	("Technical Confirmation from customer", 13, 14),
 ]
 NPD_ASSIGNMENT_RULE = "NPD Review"
+RND_ROLE = "R&D User"
 
 
 def setup_npd():
 	create_trial_item_group()
 	create_project_template()
 	create_assignment_rule()
+	grant_rnd_bom_rights()
 
 
 def create_trial_item_group():
@@ -89,3 +91,14 @@ def create_assignment_rule():
 			],
 		}
 	).insert(ignore_permissions=True)
+
+
+def grant_rnd_bom_rights():
+	"""R&D makes the trial BOMs of an NPD. Only when the site has the role and it has no BOM rule yet."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	if not frappe.db.exists("Role", RND_ROLE) or frappe.db.exists("Custom DocPerm", {"parent": "BOM", "role": RND_ROLE}):
+		return
+	add_permission("BOM", RND_ROLE)
+	for right in ("write", "create", "submit", "cancel", "amend", "report", "export", "print"):
+		update_permission_property("BOM", RND_ROLE, 0, right, 1)

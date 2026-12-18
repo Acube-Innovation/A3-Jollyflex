@@ -46,7 +46,7 @@ required_apps = ["frappe/erpnext"]
 # doctype_js = {"doctype" : "public/js/doctype.js"}
 doctype_js = {
 	"Project": "public/js/fim_receipt.js",
-	"Opportunity": "public/js/fim_receipt.js",
+	"Opportunity": ["public/js/fim_receipt.js", "public/js/opportunity.js"],
 	"Quality Inspection": "public/js/buying.js",
 	"Subcontracting Order": "public/js/buying.js",
 }
@@ -219,6 +219,12 @@ doc_events = {
 	"Sales Order": {
 		"on_update": "a3_jollyflex.crm.sales_order.on_update",
 		"before_submit": "a3_jollyflex.crm.sales_order.before_submit",
+	},
+	"Project": {
+		"after_insert": "a3_jollyflex.a3_jollyflex.doctype.npd.npd.set_project_end_date",
+	},
+	"BOM": {
+		"after_insert": "a3_jollyflex.a3_jollyflex.doctype.npd.npd.add_trial_bom",
 	},
 	"Material Request": {
 		"validate": "a3_jollyflex.buying.material_request.validate",

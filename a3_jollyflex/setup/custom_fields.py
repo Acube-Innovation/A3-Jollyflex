@@ -2,7 +2,77 @@
 
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields as _create
 
+# STAMPED: the hose selection criteria (Size, Temperature, Application, Material/Media, Pressure, Ends, Delivery).
+# (fieldname, label, fieldtype); section breaks carry the letter. Placed after `insert_after` in this order.
+STAMPED = [
+	("jf_stamped_size", "S - Size", "Section Break"),
+	("jf_inner_diameter", "Inner Diameter (mm)", "Float"),
+	("jf_outer_diameter", "Outer Diameter (mm)", "Float"),
+	("jf_size_col", None, "Column Break"),
+	("jf_length", "Length (m)", "Float"),
+	("jf_assembled_dimensions", "Overall Assembled Dimensions", "Data"),
+	("jf_stamped_temperature", "T - Temperature", "Section Break"),
+	("jf_media_temp_min", "Media Temperature Min (°C)", "Float"),
+	("jf_media_temp_max", "Media Temperature Max (°C)", "Float"),
+	("jf_temp_col", None, "Column Break"),
+	("jf_ambient_exposure", "Ambient / Sunlight Exposure", "Small Text"),
+	("jf_stamped_application", "A - Application", "Section Break"),
+	("jf_application", "Operating Environment", "Small Text"),
+	("jf_application_col", None, "Column Break"),
+	("jf_resistance", "Resistance Needs (oil, abrasion, UV)", "Small Text"),
+	("jf_stamped_material", "M - Material / Media", "Section Break"),
+	("jf_media", "Media Conveyed", "Data"),
+	("jf_material_col", None, "Column Break"),
+	("jf_compound", "Compatible Compound / Alloy", "Data"),
+	("jf_stamped_pressure", "P - Pressure", "Section Break"),
+	("jf_working_pressure", "Working Pressure (bar)", "Float"),
+	("jf_spike_pressure", "Spike / Peak Pressure (bar)", "Float"),
+	("jf_pressure_col", None, "Column Break"),
+	("jf_safety_factor", "Safety Factor", "Float"),
+	("jf_stamped_ends", "E - Ends", "Section Break"),
+	("jf_end_connections", "Connection Types, Threads, Flanges", "Small Text"),
+	("jf_ends_col", None, "Column Break"),
+	("jf_attachment_method", "Attachment Method", "Data"),
+	("jf_stamped_delivery", "D - Delivery", "Section Break"),
+	("jf_lead_time_days", "Lead Time (days)", "Int"),
+	("jf_packaging", "Packaging", "Data"),
+	("jf_delivery_col", None, "Column Break"),
+	("jf_testing_certification", "Testing / Certification Needs", "Small Text"),
+]
+
+
+def stamped_fields(insert_after: str, allow_on_submit: int = 0) -> list[dict]:
+	fields = []
+	for fieldname, label, fieldtype in STAMPED:
+		field = {"fieldname": fieldname, "label": label, "fieldtype": fieldtype, "insert_after": insert_after}
+		if allow_on_submit and "Break" not in fieldtype:
+			field["allow_on_submit"] = 1
+		fields.append(field)
+		insert_after = fieldname
+	return fields
+
+
 CUSTOM_FIELDS = {
+	"BOM": [
+		{
+			"fieldname": "jf_stamped_tab",
+			"label": "Criteria (STAMPED)",
+			"fieldtype": "Tab Break",
+			"insert_after": "backflush_based_on",  # last field before the Costing tab
+		},
+		{
+			"fieldname": "jf_npd",
+			"label": "NPD",
+			"fieldtype": "Link",
+			"options": "NPD",
+			"insert_after": "jf_stamped_tab",
+			"search_index": 1,
+			"in_standard_filter": 1,
+			"description": "The new product development this trial BOM belongs to.",
+		},
+		# editable after submit: criteria describe the product, not the costing, and old BOMs need filling in
+		*stamped_fields("jf_npd", allow_on_submit=1),
+	],
 	"Project": [
 		{
 			"fieldname": "opportunity",
@@ -14,6 +84,60 @@ CUSTOM_FIELDS = {
 			"search_index": 1,
 			"description": "The NPD enquiry this R&D project develops a sample for.",
 		},
+		{
+			"fieldname": "jf_npd",
+			"label": "NPD",
+			"fieldtype": "Link",
+			"options": "NPD",
+			"insert_after": "opportunity",
+			"in_standard_filter": 1,
+			"search_index": 1,
+			"description": "The new product development this project carries out.",
+		},
+	],
+	"Opportunity Item": [
+		{
+			"fieldname": "jf_route",
+			"label": "Route",
+			"fieldtype": "Select",
+			"options": "\nRPD\nNPD\nBOM Selection Pending\nR&D Review",
+			"insert_after": "qty",
+			"read_only": 1,
+			"in_list_view": 1,
+			"columns": 2,
+			"description": "Set from the item's BOMs: one BOM is RPD, none is NPD. With several BOMs, "
+			"pick the matching one (Compare BOMs) or send the line to R&D.",
+		},
+		{
+			"fieldname": "jf_bom",
+			"label": "BOM",
+			"fieldtype": "Link",
+			"options": "BOM",
+			"insert_after": "jf_route",
+			"in_list_view": 1,
+			"columns": 2,
+			"description": "The BOM that meets the customer's criteria.",
+		},
+		{
+			"fieldname": "jf_rnd_decision",
+			"label": "R&D Decision",
+			"fieldtype": "Select",
+			"options": "\nRPD\nNPD",
+			"insert_after": "jf_bom",
+			"depends_on": "eval:doc.jf_route == 'R&D Review' || doc.jf_rnd_decision",
+			"description": "R&D: RPD to make it from an existing BOM with changes, NPD for a new development.",
+		},
+		{
+			"fieldname": "jf_npd",
+			"label": "NPD",
+			"fieldtype": "Link",
+			"options": "NPD",
+			"insert_after": "jf_rnd_decision",
+			"read_only": 1,
+			"depends_on": "jf_npd",
+			"description": "Made for each NPD line when the Opportunity is saved.",
+		},
+		*stamped_fields("amount"),
 	],
 	"Issue": [
 		{

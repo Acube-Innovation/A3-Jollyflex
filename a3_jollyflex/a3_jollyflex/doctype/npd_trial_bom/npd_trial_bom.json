@@ -1,0 +1,58 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 10:00:00",
+ "modified": "2026-12-18 10:00:00",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "A3 Jollyflex",
+ "name": "NPD Trial BOM",
+ "istable": 1,
+ "editable_grid": 1,
+ "states": [],
+ "links": [],
+ "field_order": [
+  "bom",
+  "is_active",
+  "is_actual",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "bom",
+   "fieldtype": "Link",
+   "label": "BOM",
+   "options": "BOM",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "fetch_from": "bom.is_active",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "is_actual",
+   "fieldtype": "Check",
+   "label": "Actual BOM",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Trial Remarks",
+   "in_list_view": 1,
+   "columns": 5
+  }
+ ],
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

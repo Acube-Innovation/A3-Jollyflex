@@ -1,0 +1,473 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-18 10:00:00",
+ "modified": "2026-12-18 16:00:00",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "A3 Jollyflex",
+ "name": "NPD",
+ "track_changes": 1,
+ "title_field": "item_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "item_name,customer_name,opportunity",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [
+  {
+   "group": "R&D",
+   "link_doctype": "Project",
+   "link_fieldname": "jf_npd"
+  },
+  {
+   "group": "R&D",
+   "link_doctype": "BOM",
+   "link_fieldname": "jf_npd"
+  }
+ ],
+ "field_order": [
+  "naming_series",
+  "item_code",
+  "item_name",
+  "qty",
+  "uom",
+  "col_main",
+  "status",
+  "assigned_to",
+  "company",
+  "transaction_date",
+  "enquiry_section",
+  "opportunity",
+  "opportunity_item",
+  "col_enquiry",
+  "customer",
+  "customer_name",
+  "description_section",
+  "description",
+  "criteria_tab",
+  "jf_stamped_size",
+  "jf_inner_diameter",
+  "jf_outer_diameter",
+  "jf_size_col",
+  "jf_length",
+  "jf_assembled_dimensions",
+  "jf_stamped_temperature",
+  "jf_media_temp_min",
+  "jf_media_temp_max",
+  "jf_temp_col",
+  "jf_ambient_exposure",
+  "jf_stamped_application",
+  "jf_application",
+  "jf_application_col",
+  "jf_resistance",
+  "jf_stamped_material",
+  "jf_media",
+  "jf_material_col",
+  "jf_compound",
+  "jf_stamped_pressure",
+  "jf_working_pressure",
+  "jf_spike_pressure",
+  "jf_pressure_col",
+  "jf_safety_factor",
+  "jf_stamped_ends",
+  "jf_end_connections",
+  "jf_ends_col",
+  "jf_attachment_method",
+  "jf_stamped_delivery",
+  "jf_lead_time_days",
+  "jf_packaging",
+  "jf_delivery_col",
+  "jf_testing_certification",
+  "bom_tab",
+  "trial_boms",
+  "actual_bom"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "NPD-.YYYY.-",
+   "default": "NPD-.YYYY.-",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Empty for a product not yet in the item master: create the Item from this field before the first trial BOM."
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty"
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "col_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nTrial\nCompleted",
+   "default": "Open",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Open: no trial BOM yet. Trial: trial BOMs made. Completed: the actual BOM is fixed."
+  },
+  {
+   "fieldname": "assigned_to",
+   "fieldtype": "Link",
+   "label": "Assigned To",
+   "options": "Department",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Department developing the product. Defaults to Research & Development."
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "remember_last_selected_value": 1
+  },
+  {
+   "fieldname": "transaction_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "default": "Today"
+  },
+  {
+   "fieldname": "enquiry_section",
+   "fieldtype": "Section Break",
+   "label": "Enquiry"
+  },
+  {
+   "fieldname": "opportunity",
+   "fieldtype": "Link",
+   "label": "Opportunity",
+   "options": "Opportunity",
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "opportunity_item",
+   "fieldtype": "Data",
+   "label": "Opportunity Item",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "col_enquiry",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description_section",
+   "fieldtype": "Section Break",
+   "label": "Description",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "Description"
+  },
+  {
+   "fieldname": "criteria_tab",
+   "fieldtype": "Tab Break",
+   "label": "Criteria (STAMPED)"
+  },
+  {
+   "fieldname": "jf_stamped_size",
+   "fieldtype": "Section Break",
+   "label": "S - Size"
+  },
+  {
+   "fieldname": "jf_inner_diameter",
+   "fieldtype": "Float",
+   "label": "Inner Diameter (mm)"
+  },
+  {
+   "fieldname": "jf_outer_diameter",
+   "fieldtype": "Float",
+   "label": "Outer Diameter (mm)"
+  },
+  {
+   "fieldname": "jf_size_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jf_length",
+   "fieldtype": "Float",
+   "label": "Length (m)"
+  },
+  {
+   "fieldname": "jf_assembled_dimensions",
+   "fieldtype": "Data",
+   "label": "Overall Assembled Dimensions"
+  },
+  {
+   "fieldname": "jf_stamped_temperature",
+   "fieldtype": "Section Break",
+   "label": "T - Temperature"
+  },
+  {
+   "fieldname": "jf_media_temp_min",
+   "fieldtype": "Float",
+   "label": "Media Temperature Min (\u00b0C)"
+  },
+  {
+   "fieldname": "jf_media_temp_max",
+   "fieldtype": "Float",
+   "label": "Media Temperature Max (\u00b0C)"
+  },
+  {
+   "fieldname": "jf_temp_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jf_ambient_exposure",
+   "fieldtype": "Small Text",
+   "label": "Ambient / Sunlight Exposure"
+  },
+  {
+   "fieldname": "jf_stamped_application",
+   "fieldtype": "Section Break",
+   "label": "A - Application"
+  },
+  {
+   "fieldname": "jf_application",
+   "fieldtype": "Small Text",
+   "label": "Operating Environment"
+  },
+  {
+   "fieldname": "jf_application_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jf_resistance",
+   "fieldtype": "Small Text",
+   "label": "Resistance Needs (oil, abrasion, UV)"
+  },
+  {
+   "fieldname": "jf_stamped_material",
+   "fieldtype": "Section Break",
+   "label": "M - Material / Media"
+  },
+  {
+   "fieldname": "jf_media",
+   "fieldtype": "Data",
+   "label": "Media Conveyed"
+  },
+  {
+   "fieldname": "jf_material_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jf_compound",
+   "fieldtype": "Data",
+   "label": "Compatible Compound / Alloy"
+  },
+  {
+   "fieldname": "jf_stamped_pressure",
+   "fieldtype": "Section Break",
+   "label": "P - Pressure"
+  },
+  {
+   "fieldname": "jf_working_pressure",
+   "fieldtype": "Float",
+   "label": "Working Pressure (bar)"
+  },
+  {
+   "fieldname": "jf_spike_pressure",
+   "fieldtype": "Float",
+   "label": "Spike / Peak Pressure (bar)"
+  },
+  {
+   "fieldname": "jf_pressure_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jf_safety_factor",
+   "fieldtype": "Float",
+   "label": "Safety Factor"
+  },
+  {
+   "fieldname": "jf_stamped_ends",
+   "fieldtype": "Section Break",
+   "label": "E - Ends"
+  },
+  {
+   "fieldname": "jf_end_connections",
+   "fieldtype": "Small Text",
+   "label": "Connection Types, Threads, Flanges"
+  },
+  {
+   "fieldname": "jf_ends_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jf_attachment_method",
+   "fieldtype": "Data",
+   "label": "Attachment Method"
+  },
+  {
+   "fieldname": "jf_stamped_delivery",
+   "fieldtype": "Section Break",
+   "label": "D - Delivery"
+  },
+  {
+   "fieldname": "jf_lead_time_days",
+   "fieldtype": "Int",
+   "label": "Lead Time (days)"
+  },
+  {
+   "fieldname": "jf_packaging",
+   "fieldtype": "Data",
+   "label": "Packaging"
+  },
+  {
+   "fieldname": "jf_delivery_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jf_testing_certification",
+   "fieldtype": "Small Text",
+   "label": "Testing / Certification Needs"
+  },
+  {
+   "fieldname": "bom_tab",
+   "fieldtype": "Tab Break",
+   "label": "BOMs"
+  },
+  {
+   "fieldname": "trial_boms",
+   "fieldtype": "Table",
+   "label": "Trial BOMs",
+   "options": "NPD Trial BOM",
+   "description": "Every trial BOM for this product. Tick the one that becomes the actual BOM (it must be submitted)."
+  },
+  {
+   "fieldname": "actual_bom",
+   "fieldtype": "Link",
+   "label": "Actual BOM",
+   "options": "BOM",
+   "read_only": 1,
+   "in_standard_filter": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "R&D User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Manufacturing Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Manufacturing User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 0
+  }
+ ]
+}
