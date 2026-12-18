@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "naming_series:",
  "creation": "2026-12-18 10:00:00",
- "modified": "2026-12-18 16:00:00",
+ "modified": "2026-12-18 18:00:00",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -26,6 +26,11 @@
    "group": "R&D",
    "link_doctype": "BOM",
    "link_fieldname": "jf_npd"
+  },
+  {
+   "group": "R&D",
+   "link_doctype": "Hose Trial",
+   "link_fieldname": "npd"
   }
  ],
  "field_order": [
@@ -254,12 +259,12 @@
   {
    "fieldname": "jf_media_temp_min",
    "fieldtype": "Float",
-   "label": "Media Temperature Min (\u00b0C)"
+   "label": "Media Temperature Min (°C)"
   },
   {
    "fieldname": "jf_media_temp_max",
    "fieldtype": "Float",
-   "label": "Media Temperature Max (\u00b0C)"
+   "label": "Media Temperature Max (°C)"
   },
   {
    "fieldname": "jf_temp_col",

@@ -1,0 +1,61 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Hose specification sheet from a BOM: STAMPED criteria + construction. Rows with no value are left out. -#}
+{%- set spec_no = frappe.db.get_value("Item", doc.item, "jf_spec_no") -%}
+{%- macro rows(fields) -%}
+	{%- for f in fields -%}{%- if doc.get(f) not in (None, "", 0) -%}
+	<tr><td class="jf-label">{{ _(doc.meta.get_label(f)) }}</td><td>{{ doc.get_formatted(f) }}</td></tr>
+	{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro block(title, fields) -%}
+	{%- set body = rows(fields) -%}
+	{%- if body | trim -%}
+	<div class="jf-section"><div class="jf-section-title">{{ title }}</div><table class="jf-meta">{{ body }}</table></div>
+	{%- endif -%}
+{%- endmacro -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead, _("HOSE SPECIFICATION"), _("Spec No."), spec_no or doc.name) }}
+
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 55%;">
+				<div class="jf-label">{{ _("Product") }}</div>
+				<strong>{{ doc.item_name }}</strong>
+				<div class="jf-code">{{ _("Item") }}: {{ doc.item }}</div>
+				{% if doc.description and (doc.description | striptags | trim) != (doc.item_name or "") | trim %}<div class="jf-muted">{{ doc.description }}</div>{% endif %}
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("BOM") }}</td><td>{{ doc.name }}</td></tr>
+					<tr><td class="jf-label">{{ _("Issued") }}</td><td>{{ frappe.utils.format_date(doc.modified) }}</td></tr>
+					{% if doc.jf_npd %}<tr><td class="jf-label">{{ _("NPD") }}</td><td>{{ doc.jf_npd }}</td></tr>{% endif %}
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<table><tr>
+		<td style="width: 50%; vertical-align: top; padding-right: 10px;">
+			{{ block(_("Size"), ["jf_inner_diameter", "jf_outer_diameter", "jf_wall_thickness", "jf_length", "jf_assembled_dimensions"]) }}
+			{{ block(_("Construction"), ["jf_tube_compound", "jf_tube_thickness", "jf_friction_compound", "jf_cover_compound", "jf_cover_thickness"]) }}
+			{{ block(_("Reinforcement"), ["jf_reinforcement_type", "jf_reinforcement_material", "jf_plies", "jf_yarn_count", "jf_reinforcement_angle", "jf_helix_wire"]) }}
+		</td>
+		<td style="vertical-align: top; padding-left: 10px;">
+			{{ block(_("Pressure and performance"), ["jf_working_pressure", "jf_test_pressure", "jf_burst_pressure", "jf_spike_pressure", "jf_safety_factor", "jf_min_bend_radius", "jf_weight_per_metre"]) }}
+			{{ block(_("Temperature"), ["jf_media_temp_min", "jf_media_temp_max", "jf_ambient_exposure"]) }}
+			{{ block(_("Application and media"), ["jf_application", "jf_media", "jf_compound", "jf_resistance"]) }}
+			{{ block(_("Ends"), ["jf_end_connections", "jf_attachment_method"]) }}
+			{{ block(_("Testing, packing and delivery"), ["jf_testing_certification", "jf_packaging", "jf_lead_time_days"]) }}
+		</td>
+	</tr></table>
+
+	{% if doc.jf_construction_notes %}<div class="jf-section"><div class="jf-section-title">{{ _("Notes") }}</div>{{ doc.get_formatted("jf_construction_notes") }}</div>{% endif %}
+
+	<table class="jf-sign">
+		<tr>
+			<td><span class="jf-line">{{ _("Prepared (R&D)") }}</span></td>
+			<td class="text-center"><span class="jf-line">{{ _("Checked (QA)") }}</span></td>
+			<td class="text-right"><span class="jf-line">{{ _("Approved") }}</span></td>
+		</tr>
+	</table>
+</div>

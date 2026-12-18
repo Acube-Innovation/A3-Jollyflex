@@ -28,6 +28,7 @@ def setup_npd():
 	create_project_template()
 	create_assignment_rule()
 	grant_rnd_bom_rights()
+	grant_sales_bom_read()
 
 
 def create_trial_item_group():
@@ -102,3 +103,16 @@ def grant_rnd_bom_rights():
 	add_permission("BOM", RND_ROLE)
 	for right in ("write", "create", "submit", "cancel", "amend", "report", "export", "print"):
 		update_permission_property("BOM", RND_ROLE, 0, right, 1)
+
+
+def grant_sales_bom_read():
+	"""Sales compares an item's BOMs with the customer's STAMPED needs (Opportunity › Compare BOMs): read only.
+	Standard ERPNext gives the sales roles a BOM rule without read, so switch read on in that rule."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role in ("Sales User", "Sales Manager"):
+		rule = {"parent": "BOM", "role": role, "permlevel": 0, "if_owner": 0}
+		if not frappe.db.exists("Custom DocPerm", rule):
+			add_permission("BOM", role)  # read only
+		elif not frappe.db.get_value("Custom DocPerm", rule, "read"):
+			update_permission_property("BOM", role, 0, "read", 1)

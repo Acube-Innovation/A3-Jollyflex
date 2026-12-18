@@ -23,6 +23,11 @@ frappe.ui.form.on("NPD", {
 		if (frm.is_new()) return;
 		frm.add_custom_button(__("Project"), () =>
 			frappe.model.open_mapped_doc({ method: "a3_jollyflex.a3_jollyflex.doctype.npd.npd.make_project", frm }), __("Create"));
+		frm.add_custom_button(__("Hose Trial"), () =>
+			frappe.new_doc("Hose Trial", {
+				npd: frm.doc.name, item_code: frm.doc.item_code, hose_name: frm.doc.item_name,
+				customer: frm.doc.customer, hose_length: frm.doc.jf_length,
+			}), __("Create"));
 		if (!frm.doc.item_code) {
 			frm.set_intro(__("Set the Item (create it from the Item field if it is new) before making a trial BOM."), "orange");
 			return;

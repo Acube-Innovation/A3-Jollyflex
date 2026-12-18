@@ -7,7 +7,7 @@ if (!a3_jollyflex.buying) {
 
 	frappe.ui.form.on("Quality Inspection", {
 		refresh(frm) {
-			const receipt = ["Purchase Receipt", "Subcontracting Receipt"].includes(frm.doc.reference_type);
+			const receipt = ["Purchase Receipt", "Subcontracting Receipt", "Stock Entry"].includes(frm.doc.reference_type);
 			if (frm.doc.docstatus !== 1 || frm.doc.status !== "Accepted" || !receipt) return;
 			frm.add_custom_button(__("Release to Unrestricted Store"), () =>
 				frappe.call({

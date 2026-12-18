@@ -1,0 +1,326 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-18 18:00:00",
+ "modified": "2026-12-18 18:00:00",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "A3 Jollyflex",
+ "name": "Hose Trial",
+ "track_changes": 1,
+ "title_field": "hose_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "hose_name,customer_name,spec_no",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [
+  {
+   "group": "Material",
+   "link_doctype": "Stock Entry",
+   "link_fieldname": "jf_hose_trial"
+  }
+ ],
+ "field_order": [
+  "naming_series",
+  "product_line",
+  "development_type",
+  "hose_name",
+  "item_code",
+  "col_main",
+  "outcome",
+  "spec_no",
+  "trial_date",
+  "hose_length",
+  "people_section",
+  "initiated_on",
+  "initiated_by",
+  "initiated_by_name",
+  "col_people",
+  "followed_up_by",
+  "followed_up_by_name",
+  "enquiry_section",
+  "npd",
+  "opportunity",
+  "col_enquiry",
+  "customer",
+  "customer_name",
+  "trial_section",
+  "workstation",
+  "bom",
+  "col_trial",
+  "trial_spec",
+  "result_section",
+  "outcome_remarks",
+  "col_result",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "TR.YY.MM.-.##\nTN.YY.MM.-.##\nTE.YY.MM.-.##\nTT.YY.MM.-.##",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Set from the product line: TR Rubber, TN NVC, TE Extruded, TT Thermoplastic."
+  },
+  {
+   "fieldname": "product_line",
+   "fieldtype": "Select",
+   "label": "Product Line",
+   "options": "Rubber Hose\nNVC Hose\nExtruded Rubber Hose\nThermoplastic Hose",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "development_type",
+   "fieldtype": "Select",
+   "label": "Type of Development",
+   "options": "New\nRepeat\nOptimize\nExisting",
+   "default": "New"
+  },
+  {
+   "fieldname": "hose_name",
+   "fieldtype": "Data",
+   "label": "Generic Hose Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Select",
+   "label": "Outcome",
+   "options": "Pending\nPassed\nFailed\nAwaiting customer feedback\nApproved by customer",
+   "default": "Pending",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "spec_no",
+   "fieldtype": "Data",
+   "label": "Spec No.",
+   "depends_on": "eval:['Passed','Approved by customer'].includes(doc.outcome)",
+   "description": "Required when the trial passes. Copied to the Item's Spec No."
+  },
+  {
+   "fieldname": "trial_date",
+   "fieldtype": "Date",
+   "label": "Actual Trial Date",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hose_length",
+   "fieldtype": "Float",
+   "label": "Hose Length (m)"
+  },
+  {
+   "fieldname": "people_section",
+   "fieldtype": "Section Break",
+   "label": "Initiated"
+  },
+  {
+   "fieldname": "initiated_on",
+   "fieldtype": "Date",
+   "label": "Initiated Date",
+   "default": "Today"
+  },
+  {
+   "fieldname": "initiated_by",
+   "fieldtype": "Link",
+   "label": "Initiated By",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "initiated_by_name",
+   "fieldtype": "Data",
+   "label": "Initiated By (Name)",
+   "fetch_from": "initiated_by.employee_name",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "col_people",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "followed_up_by",
+   "fieldtype": "Link",
+   "label": "Followed Up By",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "followed_up_by_name",
+   "fieldtype": "Data",
+   "label": "Followed Up By (Name)",
+   "fetch_from": "followed_up_by.employee_name",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "enquiry_section",
+   "fieldtype": "Section Break",
+   "label": "Customer / NPD"
+  },
+  {
+   "fieldname": "npd",
+   "fieldtype": "Link",
+   "label": "NPD",
+   "options": "NPD",
+   "search_index": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "opportunity",
+   "fieldtype": "Link",
+   "label": "Opportunity",
+   "options": "Opportunity",
+   "fetch_from": "npd.opportunity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_enquiry",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name",
+   "fetch_from": "customer.customer_name",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "trial_section",
+   "fieldtype": "Section Break",
+   "label": "Trial"
+  },
+  {
+   "fieldname": "workstation",
+   "fieldtype": "Link",
+   "label": "Machine",
+   "options": "Workstation",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "bom",
+   "fieldtype": "Link",
+   "label": "Trial BOM",
+   "options": "BOM",
+   "description": "Compounds and materials used."
+  },
+  {
+   "fieldname": "col_trial",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "trial_spec",
+   "fieldtype": "Small Text",
+   "label": "Trial Spec Summary",
+   "description": "Compounds, plies, yarns, angle."
+  },
+  {
+   "fieldname": "result_section",
+   "fieldtype": "Section Break",
+   "label": "Result"
+  },
+  {
+   "fieldname": "outcome_remarks",
+   "fieldtype": "Small Text",
+   "label": "Outcome Remarks"
+  },
+  {
+   "fieldname": "col_result",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "R&D User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Manufacturing Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Manufacturing User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1
+  }
+ ]
+}

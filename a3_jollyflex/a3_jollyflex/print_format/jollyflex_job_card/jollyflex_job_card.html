@@ -1,0 +1,74 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Shop-floor job card: what to make, on which machine, from which materials; blank rows for the operator to fill. -#}
+{%- set wo = frappe.db.get_value("Work Order", doc.work_order, ["sales_order", "planned_start_date", "fg_warehouse"], as_dict=True) if doc.work_order else None -%}
+{%- set blank_rows = [1, 2, 3, 4] if not doc.time_logs else [] -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead, _("JOB CARD"), _("No."), doc.name, doc.operation) }}
+
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 55%;">
+				<div class="jf-label">{{ _("Make") }}</div>
+				<strong>{{ doc.item_name or doc.production_item }}</strong>
+				<div class="jf-code">{{ _("Item") }}: {{ doc.production_item }}{% if doc.bom_no %} · {{ _("BOM") }}: {{ doc.bom_no }}{% endif %}</div>
+				<div style="margin-top: 6px; font-size: 14px;"><strong>{{ doc.get_formatted("for_quantity") }} {{ doc.stock_uom }}</strong>
+					{% if doc.get("jf_no_of_batches") %}<span class="jf-muted"> · {{ doc.get_formatted("jf_no_of_batches") }} {{ _("batches") }}</span>{% endif %}</div>
+				{% if doc.batch_no %}<div><span class="jf-label">{{ _("Batch") }}</span> <strong>{{ doc.batch_no }}</strong></div>{% endif %}
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Machine") }}</td><td><strong>{{ doc.workstation or "" }}</strong></td></tr>
+					<tr><td class="jf-label">{{ _("Work Order") }}</td><td>{{ doc.work_order }}</td></tr>
+					{% if wo and wo.sales_order %}<tr><td class="jf-label">{{ _("Sales Order") }}</td><td>{{ wo.sales_order }}</td></tr>{% endif %}
+					<tr><td class="jf-label">{{ _("Planned") }}</td><td>{{ frappe.utils.format_datetime(doc.expected_start_date) if doc.expected_start_date else doc.get_formatted("posting_date") }}</td></tr>
+					{% if doc.time_required %}<tr><td class="jf-label">{{ _("Time") }}</td><td>{{ doc.get_formatted("time_required") }} {{ _("min") }}</td></tr>{% endif %}
+					{% if doc.employee %}<tr><td class="jf-label">{{ _("Operators") }}</td><td>{{ doc.employee | map(attribute="employee") | select | unique | join(", ") }}</td></tr>{% endif %}
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	{% if doc.sub_operations %}
+	<div class="jf-section-title jf-section">{{ _("Steps") }}</div>
+	<table class="jf-items">
+		<tr><th style="width: 5%;">#</th><th>{{ _("Step") }}</th><th style="width: 18%;">{{ _("Done") }}</th></tr>
+		{% for s in doc.sub_operations %}<tr><td>{{ loop.index }}</td><td>{{ s.sub_operation }}</td><td>&nbsp;</td></tr>{% endfor %}
+	</table>
+	{% endif %}
+
+	{% if doc.items %}
+	<div class="jf-section-title jf-section">{{ _("Materials") }}</div>
+	<table class="jf-items">
+		<tr><th style="width: 5%;">#</th><th>{{ _("Material") }}</th><th class="text-right" style="width: 16%;">{{ _("Required") }}</th><th style="width: 20%;">{{ _("Batch used") }}</th><th class="text-right" style="width: 16%;">{{ _("Actual qty") }}</th></tr>
+		{% for row in doc.items %}
+		<tr><td>{{ row.idx }}</td><td><strong>{{ row.item_name or row.item_code }}</strong><div class="jf-code">{{ row.item_code }}{% if row.source_warehouse %} · {{ row.source_warehouse }}{% endif %}</div></td>
+			<td class="text-right">{{ row.get_formatted("required_qty") }} {{ row.uom or row.stock_uom }}</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+		{% endfor %}
+	</table>
+	{% endif %}
+
+	<div class="jf-section-title jf-section">{{ _("Production log") }}</div>
+	<table class="jf-items">
+		<tr><th>{{ _("Operator") }}</th><th style="width: 19%;">{{ _("From") }}</th><th style="width: 19%;">{{ _("To") }}</th><th class="text-right" style="width: 13%;">{{ _("Good qty") }}</th><th class="text-right" style="width: 13%;">{{ _("Loss / scrap") }}</th></tr>
+		{% for t in doc.time_logs %}
+		<tr><td>{{ t.employee or "" }}</td><td>{{ frappe.utils.format_datetime(t.from_time) if t.from_time else "" }}</td><td>{{ frappe.utils.format_datetime(t.to_time) if t.to_time else "" }}</td>
+			<td class="text-right">{{ t.get_formatted("completed_qty") }}</td><td class="text-right">{{ t.get_formatted("process_loss_qty") if t.process_loss_qty else "" }}</td></tr>
+		{% endfor %}
+		{% for i in blank_rows %}<tr><td style="height: 22px;">&nbsp;</td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+	</table>
+
+	<table class="jf-meta jf-section">
+		<tr><td class="jf-label" style="width: 18%;">{{ _("In-process QC") }}</td><td>{{ doc.quality_inspection or (doc.quality_inspection_template and _("Template") ~ ": " ~ doc.quality_inspection_template) or "" }}</td></tr>
+		{% if wo and wo.fg_warehouse %}<tr><td class="jf-label">{{ _("Output to") }}</td><td>{{ wo.fg_warehouse }}</td></tr>{% endif %}
+		{% if doc.remarks %}<tr><td class="jf-label">{{ _("Remarks") }}</td><td>{{ doc.remarks }}</td></tr>{% endif %}
+	</table>
+
+	<table class="jf-sign">
+		<tr>
+			<td><span class="jf-line">{{ _("Operator") }}</span></td>
+			<td class="text-center"><span class="jf-line">{{ _("Supervisor") }}</span></td>
+			<td class="text-right"><span class="jf-line">{{ _("QC") }}</span></td>
+		</tr>
+	</table>
+</div>

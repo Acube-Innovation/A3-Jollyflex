@@ -101,12 +101,16 @@ after_install = [
 	"a3_jollyflex.setup.npd.setup_npd",
 	"a3_jollyflex.stock.fim.setup_fim",
 	"a3_jollyflex.buying.stores.setup_stores",
+	"a3_jollyflex.setup.manufacturing.setup_manufacturing",
+	"a3_jollyflex.setup.quality.setup_quality",
 ]
 after_migrate = [
 	"a3_jollyflex.setup.custom_fields.create_custom_fields",
 	"a3_jollyflex.setup.npd.setup_npd",
 	"a3_jollyflex.stock.fim.setup_fim",
 	"a3_jollyflex.buying.stores.setup_stores",
+	"a3_jollyflex.setup.manufacturing.setup_manufacturing",
+	"a3_jollyflex.setup.quality.setup_quality",
 ]
 
 # Owned by the app: re-applied on every migrate, edits made on the site are overwritten.
@@ -136,7 +140,7 @@ fixtures = [
 		"filters": [["name", "in", ["Submit", "Send for TC", "Approve", "Reject", "Cancel"]]],
 	},
 	{"dt": "Workflow", "filters": [["name", "in", ["Sales Order Approval"]]]},
-	{"dt": "Report", "filters": [["name", "in", ["Enquiry Register", "NPD Register"]]]},
+	{"dt": "Report", "filters": [["name", "in", ["Enquiry Register", "NPD Register", "Hose Trial Index"]]]},
 ]
 
 # Uninstallation
@@ -221,13 +225,19 @@ doc_events = {
 		"before_submit": "a3_jollyflex.crm.sales_order.before_submit",
 	},
 	"Project": {
+		"validate": "a3_jollyflex.a3_jollyflex.doctype.npd.npd.clear_stale_project_cache",
 		"after_insert": "a3_jollyflex.a3_jollyflex.doctype.npd.npd.set_project_end_date",
 	},
 	"BOM": {
+		"before_validate": "a3_jollyflex.stock.bom.before_validate",
 		"after_insert": "a3_jollyflex.a3_jollyflex.doctype.npd.npd.add_trial_bom",
 	},
 	"Material Request": {
 		"validate": "a3_jollyflex.buying.material_request.validate",
+	},
+	"Work Order": {
+		# before ERPNext's validate, which sizes required materials and operations from Qty
+		"before_validate": "a3_jollyflex.stock.work_order.before_validate",
 	},
 }
 

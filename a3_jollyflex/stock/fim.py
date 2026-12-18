@@ -96,7 +96,7 @@ def create_sample_item(item_name: str, uom: str | None, customer: str | None) ->
 			"is_purchase_item": 0,
 			"is_sales_item": 0,
 		}
-	).insert()
+	).insert(ignore_permissions=True)
 	return item.name
 
 

@@ -112,6 +112,14 @@ def make_project(source_name: str):
 	return project
 
 
+def clear_stale_project_cache(project, method=None):
+	"""Project validate: a failed insert leaves its Project cached (Task.update_project caches it) and the
+	naming series hands the same name to the next Project; ERPNext's task creation would then write the
+	stale copy's dates back and refuse the template tasks."""
+	if project.is_new():
+		frappe.clear_document_cache("Project", project.name)
+
+
 def set_project_end_date(project, method=None):
 	"""Project after_insert: an NPD Project ends on the later of the enquiry's closing date and its last task."""
 	if not project.get("jf_npd") or project.expected_end_date:

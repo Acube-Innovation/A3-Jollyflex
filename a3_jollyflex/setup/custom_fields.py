@@ -41,10 +41,41 @@ STAMPED = [
 ]
 
 
-def stamped_fields(insert_after: str, allow_on_submit: int = 0) -> list[dict]:
+# Hose construction, for the spec sheet (BOM only). Same (fieldname, label, fieldtype[, options]) form as STAMPED.
+CONSTRUCTION = [
+	("jf_construction_section", "Construction", "Section Break"),
+	("jf_tube_compound", "Tube Compound", "Data"),
+	("jf_friction_compound", "Friction Compound", "Data"),
+	("jf_cover_compound", "Cover Compound", "Data"),
+	("jf_construction_col", None, "Column Break"),
+	("jf_tube_thickness", "Tube Thickness (mm)", "Float"),
+	("jf_cover_thickness", "Cover Thickness (mm)", "Float"),
+	("jf_wall_thickness", "Wall Thickness (mm)", "Float"),
+	("jf_reinforcement_section", "Reinforcement", "Section Break"),
+	("jf_reinforcement_type", "Reinforcement Type", "Select",
+		"\nFabric\nYarn - Braided\nYarn - Spiral\nTyre Cord\nSteel Wire\nSteel Fabric\nHelix Wire\nNone"),
+	("jf_reinforcement_material", "Reinforcement Material", "Data"),
+	("jf_plies", "Plies / Layers", "Int"),
+	("jf_reinforcement_col", None, "Column Break"),
+	("jf_yarn_count", "Yarn (dtex / count per layer)", "Data"),
+	("jf_reinforcement_angle", "Braid / Spiral Angle (°)", "Data"),
+	("jf_helix_wire", "Helix Wire", "Data"),
+	("jf_performance_section", "Performance", "Section Break"),
+	("jf_test_pressure", "Proof / Test Pressure (bar)", "Float"),
+	("jf_burst_pressure", "Burst Pressure (bar)", "Float"),
+	("jf_min_bend_radius", "Min. Bend Radius (mm)", "Float"),
+	("jf_performance_col", None, "Column Break"),
+	("jf_weight_per_metre", "Weight (kg/m)", "Float"),
+	("jf_construction_notes", "Construction Notes", "Small Text"),
+]
+
+
+def stamped_fields(insert_after: str, allow_on_submit: int = 0, spec=STAMPED) -> list[dict]:
 	fields = []
-	for fieldname, label, fieldtype in STAMPED:
+	for fieldname, label, fieldtype, *options in spec:
 		field = {"fieldname": fieldname, "label": label, "fieldtype": fieldtype, "insert_after": insert_after}
+		if options:
+			field["options"] = options[0]
 		if allow_on_submit and "Break" not in fieldtype:
 			field["allow_on_submit"] = 1
 		fields.append(field)
@@ -72,6 +103,7 @@ CUSTOM_FIELDS = {
 		},
 		# editable after submit: criteria describe the product, not the costing, and old BOMs need filling in
 		*stamped_fields("jf_npd", allow_on_submit=1),
+		*stamped_fields("jf_testing_certification", allow_on_submit=1, spec=CONSTRUCTION),
 	],
 	"Project": [
 		{
@@ -321,6 +353,26 @@ CUSTOM_FIELDS = {
 			"description": "Keeps imported and domestic stock apart.",
 		},
 	],
+	"Work Order": [
+		{
+			"fieldname": "jf_no_of_batches",
+			"label": "No. of Batches",
+			"fieldtype": "Float",
+			"insert_after": "qty",
+			"description": "Mill batches, as on the mixing sheets. When set, Qty = batches × the BOM quantity.",
+		},
+	],
+	"Job Card": [
+		{
+			"fieldname": "jf_no_of_batches",
+			"label": "No. of Batches",
+			"fieldtype": "Float",
+			"insert_after": "for_quantity",
+			"fetch_from": "work_order.jf_no_of_batches",
+			"read_only": 1,
+			"depends_on": "jf_no_of_batches",
+		},
+	],
 	"Stock Entry": [
 		{
 			"fieldname": "jf_quality_inspection",
@@ -331,6 +383,15 @@ CUSTOM_FIELDS = {
 			"read_only": 1,
 			"search_index": 1,
 			"depends_on": "jf_quality_inspection",
+		},
+		{
+			"fieldname": "jf_hose_trial",
+			"label": "Hose Trial",
+			"fieldtype": "Link",
+			"options": "Hose Trial",
+			"insert_after": "jf_quality_inspection",
+			"search_index": 1,
+			"description": "Material used for an R&D hose trial.",
 		},
 	],
 }

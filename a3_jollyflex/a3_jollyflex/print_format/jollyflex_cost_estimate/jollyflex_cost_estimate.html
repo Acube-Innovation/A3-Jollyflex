@@ -1,0 +1,70 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- R&D cost estimate from a BOM's costing: materials, operations, scrap credit, cost per unit of the BOM. -#}
+{%- set per_unit = (doc.total_cost / doc.quantity) if doc.quantity else 0 -%}
+{%- set estimate = frappe.db.get_value("Item Price", {"item_code": doc.item, "price_list": "NPD Estimate"}, "price_list_rate") -%}
+{%- macro money(v) -%}{{ frappe.utils.fmt_money(v or 0, currency=doc.currency) }}{%- endmacro -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead, _("R&D COST ESTIMATE"), _("BOM"), doc.name, _("Internal, not for customer")) }}
+
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 55%;">
+				<div class="jf-label">{{ _("Product") }}</div>
+				<strong>{{ doc.item_name }}</strong>
+				<div class="jf-code">{{ _("Item") }}: {{ doc.item }}</div>
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Costed for") }}</td><td>{{ doc.get_formatted("quantity") }} {{ doc.uom }}</td></tr>
+					<tr><td class="jf-label">{{ _("Material rate") }}</td><td>{{ doc.rm_cost_as_per }}{% if doc.buying_price_list %} ({{ doc.buying_price_list }}){% endif %}</td></tr>
+					{% if doc.jf_npd %}<tr><td class="jf-label">{{ _("NPD") }}</td><td>{{ doc.jf_npd }}</td></tr>{% endif %}
+					<tr><td class="jf-label">{{ _("Date") }}</td><td>{{ frappe.utils.format_date(frappe.utils.nowdate()) }}</td></tr>
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<div class="jf-section-title jf-section">{{ _("Materials") }}</div>
+	<table class="jf-items">
+		<tr><th style="width: 4%;">#</th><th>{{ _("Material") }}</th><th class="text-right" style="width: 14%;">{{ _("Qty") }}</th><th class="text-right" style="width: 15%;">{{ _("Rate") }}</th><th class="text-right" style="width: 16%;">{{ _("Amount") }}</th></tr>
+		{% for row in doc.items %}
+		<tr><td>{{ row.idx }}</td><td><strong>{{ row.item_name or row.item_code }}</strong><div class="jf-code">{{ row.item_code }}</div></td>
+			<td class="text-right">{{ row.get_formatted("qty") }} {{ row.uom }}</td><td class="text-right">{{ money(row.rate) }}</td><td class="text-right">{{ money(row.amount) }}</td></tr>
+		{% endfor %}
+	</table>
+
+	{% if doc.with_operations and doc.operations %}
+	<div class="jf-section-title jf-section">{{ _("Operations") }}</div>
+	<table class="jf-items">
+		<tr><th style="width: 4%;">#</th><th>{{ _("Operation") }}</th><th>{{ _("Machine") }}</th><th class="text-right" style="width: 12%;">{{ _("Minutes") }}</th><th class="text-right" style="width: 14%;">{{ _("Rate / hour") }}</th><th class="text-right" style="width: 16%;">{{ _("Cost") }}</th></tr>
+		{% for op in doc.operations %}
+		<tr><td>{{ op.idx }}</td><td>{{ op.operation }}</td><td>{{ op.workstation or "" }}</td>
+			<td class="text-right">{{ op.get_formatted("time_in_mins") }}</td><td class="text-right">{{ money(op.hour_rate) }}</td><td class="text-right">{{ money(op.operating_cost) }}</td></tr>
+		{% endfor %}
+	</table>
+	{% endif %}
+
+	{% if doc.secondary_items %}
+	<div class="jf-section-title jf-section">{{ _("Scrap / regrind credit") }}</div>
+	<table class="jf-items">
+		<tr><th>{{ _("Item") }}</th><th class="text-right" style="width: 14%;">{{ _("Qty") }}</th><th class="text-right" style="width: 16%;">{{ _("Credit") }}</th></tr>
+		{% for row in doc.secondary_items %}
+		<tr><td>{{ row.item_name or row.item_code }}</td><td class="text-right">{{ row.get_formatted("qty") }} {{ row.uom }}</td><td class="text-right">{{ money(row.cost) }}</td></tr>
+		{% endfor %}
+	</table>
+	{% endif %}
+
+	<table class="jf-totals">
+		<tr><td class="jf-muted">{{ _("Materials") }}</td><td class="text-right">{{ money(doc.raw_material_cost) }}</td></tr>
+		<tr><td class="jf-muted">{{ _("Operations") }}</td><td class="text-right">{{ money(doc.operating_cost) }}</td></tr>
+		{% if doc.secondary_items_cost %}<tr><td class="jf-muted">{{ _("Less scrap / regrind") }}</td><td class="text-right">- {{ money(doc.secondary_items_cost) }}</td></tr>{% endif %}
+		<tr class="jf-grand"><td>{{ _("Total for {0} {1}").format(doc.get_formatted("quantity"), doc.uom) }}</td><td class="text-right">{{ money(doc.total_cost) }}</td></tr>
+		<tr><td><strong>{{ _("Cost per {0}").format(doc.uom) }}</strong></td><td class="text-right"><strong>{{ money(per_unit) }}</strong></td></tr>
+		{% if estimate %}<tr><td class="jf-muted">{{ _("NPD Estimate price") }}</td><td class="text-right">{{ money(estimate) }}</td></tr>{% endif %}
+	</table>
+
+	{% if doc.with_operations and doc.operations and doc.operations | selectattr("hour_rate") | list | length < doc.operations | length %}
+	<div class="jf-note">{{ _("Some operations have no hour rate yet, so operating cost is understated.") }}</div>
+	{% endif %}
+</div>
