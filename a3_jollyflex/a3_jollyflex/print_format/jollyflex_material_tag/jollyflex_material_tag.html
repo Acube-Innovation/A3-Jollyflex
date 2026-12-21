@@ -1,0 +1,31 @@
+<meta name="pdf-margin-top" content="0mm"><meta name="pdf-margin-bottom" content="0mm"><meta name="pdf-margin-left" content="0mm"><meta name="pdf-margin-right" content="0mm">
+{#- Identification tag for received material: one A6 (148 x 105 mm) tag per line of the Purchase Receipt. -#}
+<style>
+	.print-format, .print-format-gutter, body { padding: 0 !important; margin: 0 !important; min-height: 0 !important; max-width: none !important; border-radius: 0 !important; }
+	@page { size: 148mm 105mm; margin: 0; }
+	.jf-tag { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; font-size: 10px; page-break-after: always; border: 1.5px solid #1a1a1a; padding: 6px 8px;  margin: 2mm; box-sizing: border-box; }
+	.jf-tag:last-child { page-break-after: auto; }
+	.jf-tag table { width: 100%; border-collapse: collapse; }
+	.jf-tag td { padding: 1.5px 0; vertical-align: top; }
+	.jf-tag .l { color: #5f6368; font-size: 8px; text-transform: uppercase; letter-spacing: .3px; width: 31%; }
+	.jf-tag .code { font-size: 20px; font-weight: 700; line-height: 1.1; }
+	.jf-tag .name { font-size: 11px; font-weight: 700; }
+	.jf-tag .big { font-size: 15px; font-weight: 700; }
+	.jf-tag svg { width: 100%; height: 40px; }
+</style>
+{% for row in doc.items %}
+{% set batch = frappe.db.get_value("Batch", row.batch_no, ["manufacturing_date", "jf_supplier_batch_no", "jf_origin"], as_dict=True) if row.batch_no else None %}
+<div class="jf-tag">
+	<div class="code">{{ row.item_code }}</div>
+	<div class="name">{{ row.item_name }}</div>
+	<table>
+		<tr><td class="l">{{ _("Quantity") }}</td><td class="big">{{ row.get_formatted("qty") }} {{ row.uom }}</td></tr>
+		<tr><td class="l">{{ _("Supplier Batch No.") }}</td><td><strong>{{ (batch and batch.jf_supplier_batch_no) or row.get("jf_supplier_batch_no") or "" }}</strong></td></tr>
+		<tr><td class="l">{{ _("Batch No.") }}</td><td class="big">{{ row.batch_no or "" }}{% if batch and batch.jf_origin %} <span style="font-size: 10px;">({{ batch.jf_origin | upper }})</span>{% endif %}</td></tr>
+		<tr><td class="l">{{ _("Mfg Date") }}</td><td>{% set md = (batch and batch.manufacturing_date) or row.get("jf_mfg_date") %}{{ frappe.utils.format_date(md) if md else "" }}</td></tr>
+		<tr><td class="l">{{ _("Supplier") }}</td><td>{{ doc.supplier_name or doc.supplier }}</td></tr>
+		<tr><td class="l">{{ _("GRN / Received") }}</td><td>{{ doc.name }} · {{ frappe.utils.format_date(doc.posting_date) }}</td></tr>
+	</table>
+	{% if row.batch_no %}{{ code128_svg(row.batch_no, 36) | safe }}<div style="text-align:center;font-size:8px">{{ row.batch_no }}</div>{% endif %}
+</div>
+{% endfor %}

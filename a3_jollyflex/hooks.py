@@ -87,6 +87,7 @@ jinja = {
 		"a3_jollyflex.print_utils.compound_recipe",
 		"a3_jollyflex.print_utils.fmt_weight",
 		"a3_jollyflex.print_utils.company_header",
+		"a3_jollyflex.print_utils.code128_svg",
 	],
 }
 # jinja = {
@@ -240,6 +241,11 @@ doc_events = {
 	"Material Request": {
 		"validate": "a3_jollyflex.buying.material_request.validate",
 	},
+	"Purchase Receipt": {
+		"before_submit": "a3_jollyflex.stock.receipt_tag.before_submit",
+	},
+	"Pick List": {"validate": "a3_jollyflex.stock.qc_block.validate"},
+	"Delivery Note": {"validate": "a3_jollyflex.stock.qc_block.validate"},
 	"Work Order": {
 		# before ERPNext's validate, which sizes required materials and operations from Qty
 		"before_validate": "a3_jollyflex.stock.work_order.before_validate",

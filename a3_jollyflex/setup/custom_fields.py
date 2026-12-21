@@ -232,6 +232,11 @@ CUSTOM_FIELDS = {
 			"description": "The customer's RFQ, drawings and specifications.",
 		},
 	],
+	"Purchase Receipt Item": [
+		{"fieldname": "jf_supplier_batch_no", "label": "Supplier Batch No.", "fieldtype": "Data", "insert_after": "batch_no", "columns": 1,
+		 "description": "From the supplier's delivery note. A repeat delivery of the same supplier batch gets the next lot (L2, L3 ...)."},
+		{"fieldname": "jf_mfg_date", "label": "Mfg Date", "fieldtype": "Date", "insert_after": "jf_supplier_batch_no"},
+	],
 	"Quotation": [
 		{
 			"fieldname": "quotation_type",
@@ -361,6 +366,9 @@ CUSTOM_FIELDS = {
 		},
 	],
 	"Batch": [
+		{"fieldname": "jf_supplier_batch_no", "label": "Supplier Batch No.", "fieldtype": "Data", "insert_after": "supplier", "search_index": 1, "read_only": 1},
+		{"fieldname": "jf_base_batch", "label": "Base Batch", "fieldtype": "Data", "insert_after": "jf_supplier_batch_no", "search_index": 1, "read_only": 1},
+		{"fieldname": "jf_lot_no", "label": "Lot", "fieldtype": "Int", "insert_after": "jf_base_batch", "read_only": 1},
 		{
 			"fieldname": "jf_origin",
 			"label": "Origin",
