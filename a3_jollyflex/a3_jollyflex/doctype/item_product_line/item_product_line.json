@@ -1,0 +1,30 @@
+{
+ "actions": [],
+ "creation": "2026-12-21 12:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["product_line"],
+ "fields": [
+  {
+   "fieldname": "product_line",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Product Line",
+   "link_filters": "[[\"Item Group\",\"parent_item_group\",\"=\",\"Product Lines\"]]",
+   "options": "Item Group",
+   "reqd": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-21 12:00:00",
+ "modified_by": "Administrator",
+ "module": "A3 Jollyflex",
+ "name": "Item Product Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

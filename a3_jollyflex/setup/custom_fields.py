@@ -317,7 +317,14 @@ CUSTOM_FIELDS = {
 			"insert_after": "jf_master_col",
 			"print_hide": 1,
 			"description": "Production names (job orders) made under this item, one per line.",
-		},
+		},		{"fieldname": "jf_item_category", "label": "Item Category", "fieldtype": "Data", "insert_after": "jf_job_order_names", "search_index": 1,
+		 "description": "RM (raw material), CNS (consumable), FG, SFG ... from the Jollyflex masters."},
+		{"fieldname": "jf_item_sub_category", "label": "Item Sub-Category", "fieldtype": "Data", "insert_after": "jf_item_category", "search_index": 1,
+		 "description": "e.g. Accelerator, Reinforcement, Synthetic Rubber."},
+		{"fieldname": "jf_product_lines", "label": "Product Lines", "fieldtype": "Table MultiSelect", "options": "Item Product Line",
+		 "insert_after": "jf_item_sub_category",
+		 "description": "Hose lines this material is used in (a raw material can serve rubber and PVC hose)."},
+
 	],
 	"Material Request": [
 		{
