@@ -112,6 +112,7 @@ after_migrate = [
 	"a3_jollyflex.setup.custom_fields.create_custom_fields",
 	"a3_jollyflex.setup.company.setup_company_details",
 	"a3_jollyflex.setup.product_lines.setup_product_lines",
+	"a3_jollyflex.stock.job_card_priority.setup_kanban",
 	"a3_jollyflex.setup.npd.setup_npd",
 	"a3_jollyflex.stock.fim.setup_fim",
 	"a3_jollyflex.buying.stores.setup_stores",
@@ -243,6 +244,10 @@ doc_events = {
 	},
 	"Purchase Receipt": {
 		"before_submit": "a3_jollyflex.stock.receipt_tag.before_submit",
+	},
+	"Job Card": {
+		"before_validate": "a3_jollyflex.stock.job_card_priority.before_validate",
+		"on_update": "a3_jollyflex.stock.job_card_priority.on_update",
 	},
 	"Pick List": {"validate": "a3_jollyflex.stock.qc_block.validate"},
 	"Delivery Note": {"validate": "a3_jollyflex.stock.qc_block.validate"},

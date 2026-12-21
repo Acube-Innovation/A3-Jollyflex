@@ -232,6 +232,11 @@ CUSTOM_FIELDS = {
 			"description": "The customer's RFQ, drawings and specifications.",
 		},
 	],
+	"Sales Order": [
+		{"fieldname": "jf_priority", "label": "Priority", "fieldtype": "Select", "options": "Normal\nUrgent", "default": "Normal",
+		 "insert_after": "delivery_date", "in_standard_filter": 1, "allow_on_submit": 1,
+		 "description": "Urgent: the work orders and job cards of this order are scheduled ahead of other planned work."},
+	],
 	"Purchase Receipt Item": [
 		{"fieldname": "jf_supplier_batch_no", "label": "Supplier Batch No.", "fieldtype": "Data", "insert_after": "batch_no", "columns": 1,
 		 "description": "From the supplier's delivery note. A repeat delivery of the same supplier batch gets the next lot (L2, L3 ...)."},
@@ -381,6 +386,8 @@ CUSTOM_FIELDS = {
 		},
 	],
 	"Work Order": [
+		{"fieldname": "jf_priority", "label": "Priority", "fieldtype": "Select", "options": "Normal\nUrgent", "default": "Normal",
+		 "insert_after": "sales_order", "fetch_from": "sales_order.jf_priority", "fetch_if_empty": 1, "in_standard_filter": 1},
 		{
 			"fieldname": "jf_no_of_batches",
 			"label": "No. of Batches",
@@ -390,6 +397,11 @@ CUSTOM_FIELDS = {
 		},
 	],
 	"Job Card": [
+		{"fieldname": "jf_priority", "label": "Priority", "fieldtype": "Select", "options": "Normal\nUrgent", "default": "Normal",
+		 "insert_after": "work_order", "fetch_from": "work_order.jf_priority", "fetch_if_empty": 1, "in_list_view": 1, "in_standard_filter": 1,
+		 "description": "Urgent cards are scheduled ahead of other planned cards on the same workstation. Drag in the Gantt view or move in the Kanban view."},
+		{"fieldname": "subject", "label": "Subject", "fieldtype": "Data", "insert_after": "jf_priority", "read_only": 1, "hidden": 1,
+		 "description": "Label of the card in the Gantt view."},
 		{
 			"fieldname": "jf_no_of_batches",
 			"label": "No. of Batches",
