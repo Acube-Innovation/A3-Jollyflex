@@ -1,5 +1,6 @@
 """Helpers for the Jollyflex print formats (exposed to Jinja through hooks.jinja)."""
 
+import frappe
 from frappe.utils import flt
 
 
@@ -135,3 +136,24 @@ def qr_svg(value, size_mm: int = 28) -> str:
 	cells = "".join(f'<rect x="{x}" y="{y}" width="1" height="1"/>' for y, r in enumerate(rows) for x, v in enumerate(r) if v)
 	return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-quiet} {-quiet} {n + 2 * quiet} {n + 2 * quiet}" '
 		f'shape-rendering="crispEdges" style="width:{size_mm}mm;height:{size_mm}mm" fill="#000">{cells}</svg>')
+
+
+def fg_label_rows(doc) -> list[dict]:
+	"""One label per finished item of a Manufacture Stock Entry. The code in the QR is the batch, or the work order for items without batches (hose)."""
+	from a3_jollyflex.buying.stores import single_batch
+
+	wo = frappe.db.get_value("Work Order", doc.work_order, ["sales_order", "bom_no", "production_item"], as_dict=True) if doc.get("work_order") else None
+	customer = frappe.db.get_value("Sales Order", wo.sales_order, "customer_name") if wo and wo.sales_order else None
+	rows = []
+	for row in doc.items:
+		if not (row.is_finished_item and row.t_warehouse):
+			continue
+		batch = row.get("batch_no") or single_batch(row.get("serial_and_batch_bundle"))
+		item = frappe.db.get_value("Item", row.item_code, ["jf_spec_no", "item_name"], as_dict=True)
+		rows.append({
+			"row": row, "batch": batch, "code": batch or doc.get("work_order") or doc.name,
+			"spec_no": item.jf_spec_no, "sales_order": wo.sales_order if wo else None, "customer": customer,
+			"bom": row.get("bom_no") or (wo.bom_no if wo else None),
+			"qc_pending": frappe.db.get_value("Warehouse", row.t_warehouse, "warehouse_name") == "Restricted Store",
+		})
+	return rows

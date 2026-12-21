@@ -1,0 +1,38 @@
+<meta name="pdf-margin-top" content="0mm"><meta name="pdf-margin-bottom" content="0mm"><meta name="pdf-margin-left" content="0mm"><meta name="pdf-margin-right" content="0mm">
+{#- Label for finished goods: one A6 (148 x 105 mm) label per finished item of a Manufacture Stock Entry. -#}
+<style>
+	.print-format, .print-format-gutter, body { padding: 0 !important; margin: 0 !important; min-height: 0 !important; max-width: none !important; border-radius: 0 !important; }
+	@page { size: 148mm 105mm; margin: 0; }
+	.jf-tag { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; font-size: 10px; page-break-after: always; border: 1.5px solid #1a1a1a; padding: 6px 8px;  margin: 2mm; box-sizing: border-box; }
+	.jf-tag:last-child { page-break-after: auto; }
+	.jf-tag table { width: 100%; border-collapse: collapse; }
+	.jf-tag td { padding: 1.5px 0; vertical-align: top; }
+	.jf-tag .l { color: #5f6368; font-size: 8px; text-transform: uppercase; letter-spacing: .3px; width: 31%; }
+	.jf-tag .code { font-size: 20px; font-weight: 700; line-height: 1.1; }
+	.jf-tag .name { font-size: 11px; font-weight: 700; }
+	.jf-tag .big { font-size: 15px; font-weight: 700; }
+	.jf-tag svg { width: 100%; height: 40px; }
+	.jf-tag .jf-qr { width: 32mm; text-align: center; font-size: 7px; color: #5f6368; vertical-align: middle; }
+	.jf-tag .jf-qr svg { width: 30mm; height: 30mm; }
+.jf-tag .qc { display:inline-block; border:1.5px solid #1a1a1a; padding:1px 6px; font-size:9px; font-weight:700; letter-spacing:.4px; float:right; }
+</style>
+{% for r in fg_label_rows(doc) %}
+{% set row = r.row %}
+<div class="jf-tag">
+	<span class="qc">{{ _("AWAITING QC") if r.qc_pending else _("QC PASSED") }}</span>
+	<div class="code">{{ row.item_code }}</div>
+	<div class="name">{{ row.item_name }}</div>
+	<table class="jf-outer"><tr><td>
+	<table>
+		<tr><td class="l">{{ _("Quantity") }}</td><td class="big">{{ row.get_formatted("qty") }} {{ row.uom }}</td></tr>
+		<tr><td class="l">{{ _("Batch / Lot") }}</td><td class="big">{{ r.batch or doc.work_order or doc.name }}</td></tr>
+		{% if r.spec_no %}<tr><td class="l">{{ _("Spec No.") }}</td><td><strong>{{ r.spec_no }}</strong></td></tr>{% endif %}
+		<tr><td class="l">{{ _("Work Order") }}</td><td>{{ doc.work_order or "" }}</td></tr>
+		{% if r.sales_order %}<tr><td class="l">{{ _("Sales Order") }}</td><td>{{ r.sales_order }}{% if r.customer %} · {{ r.customer }}{% endif %}</td></tr>{% endif %}
+		<tr><td class="l">{{ _("Mfg Date") }}</td><td>{{ frappe.utils.format_date(doc.posting_date) }}</td></tr>
+		<tr><td class="l">{{ _("Stock Entry") }}</td><td>{{ doc.name }}</td></tr>
+	</table>
+	</td><td class="jf-qr">{{ qr_svg(r.code, 30) | safe }}<div>{{ _("Scan") }}</div></td></tr></table>
+	{{ code128_svg(r.code, 30) | safe }}<div style="text-align:center;font-size:8px">{{ r.code }}</div>
+</div>
+{% endfor %}
