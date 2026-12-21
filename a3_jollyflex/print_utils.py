@@ -122,3 +122,16 @@ def code128_svg(value, height: int = 40) -> str:
 	quiet = 10
 	return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-quiet} 0 {len(bits) + 2 * quiet} {height}" '
 		f'preserveAspectRatio="none" style="width:100%;height:{height}px" fill="#000">{"".join(rects)}</svg>')
+
+
+def qr_svg(value, size_mm: int = 28) -> str:
+	"""QR code as an inline SVG (pyqrcode ships with Frappe), so tags need no JavaScript or image files."""
+	import pyqrcode
+
+	if not value:
+		return ""
+	rows = pyqrcode.create(str(value), error="M").code  # matrix of 0/1, no quiet zone
+	n, quiet = len(rows), 4
+	cells = "".join(f'<rect x="{x}" y="{y}" width="1" height="1"/>' for y, r in enumerate(rows) for x, v in enumerate(r) if v)
+	return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-quiet} {-quiet} {n + 2 * quiet} {n + 2 * quiet}" '
+		f'shape-rendering="crispEdges" style="width:{size_mm}mm;height:{size_mm}mm" fill="#000">{cells}</svg>')

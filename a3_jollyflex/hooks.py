@@ -89,6 +89,7 @@ jinja = {
 		"a3_jollyflex.print_utils.fmt_weight",
 		"a3_jollyflex.print_utils.company_header",
 		"a3_jollyflex.print_utils.code128_svg",
+		"a3_jollyflex.print_utils.qr_svg",
 	],
 }
 # jinja = {

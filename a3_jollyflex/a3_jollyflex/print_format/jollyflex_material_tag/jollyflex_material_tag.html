@@ -12,12 +12,15 @@
 	.jf-tag .name { font-size: 11px; font-weight: 700; }
 	.jf-tag .big { font-size: 15px; font-weight: 700; }
 	.jf-tag svg { width: 100%; height: 40px; }
+	.jf-tag .jf-qr { width: 32mm; text-align: center; font-size: 7px; color: #5f6368; vertical-align: middle; }
+	.jf-tag .jf-qr svg { width: 30mm; height: 30mm; }
 </style>
 {% for row in doc.items %}
 {% set batch = frappe.db.get_value("Batch", row.batch_no, ["manufacturing_date", "jf_supplier_batch_no", "jf_origin"], as_dict=True) if row.batch_no else None %}
 <div class="jf-tag">
 	<div class="code">{{ row.item_code }}</div>
 	<div class="name">{{ row.item_name }}</div>
+	<table class="jf-outer"><tr><td>
 	<table>
 		<tr><td class="l">{{ _("Quantity") }}</td><td class="big">{{ row.get_formatted("qty") }} {{ row.uom }}</td></tr>
 		<tr><td class="l">{{ _("Supplier Batch No.") }}</td><td><strong>{{ (batch and batch.jf_supplier_batch_no) or row.get("jf_supplier_batch_no") or "" }}</strong></td></tr>
@@ -26,6 +29,7 @@
 		<tr><td class="l">{{ _("Supplier") }}</td><td>{{ doc.supplier_name or doc.supplier }}</td></tr>
 		<tr><td class="l">{{ _("GRN / Received") }}</td><td>{{ doc.name }} · {{ frappe.utils.format_date(doc.posting_date) }}</td></tr>
 	</table>
-	{% if row.batch_no %}{{ code128_svg(row.batch_no, 36) | safe }}<div style="text-align:center;font-size:8px">{{ row.batch_no }}</div>{% endif %}
+	</td><td class="jf-qr">{% if row.batch_no %}{{ qr_svg(row.batch_no, 30) | safe }}<div>{{ _("Scan batch") }}</div>{% endif %}</td></tr></table>
+	{% if row.batch_no %}{{ code128_svg(row.batch_no, 30) | safe }}<div style="text-align:center;font-size:8px">{{ row.batch_no }}</div>{% endif %}
 </div>
 {% endfor %}
