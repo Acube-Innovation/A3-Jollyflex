@@ -86,6 +86,7 @@ jinja = {
 		"a3_jollyflex.print_utils.total_qty_by_uom",
 		"a3_jollyflex.print_utils.compound_recipe",
 		"a3_jollyflex.print_utils.fmt_weight",
+		"a3_jollyflex.print_utils.company_header",
 	],
 }
 # jinja = {
@@ -108,6 +109,7 @@ after_install = [
 ]
 after_migrate = [
 	"a3_jollyflex.setup.custom_fields.create_custom_fields",
+	"a3_jollyflex.setup.company.setup_company_details",
 	"a3_jollyflex.setup.npd.setup_npd",
 	"a3_jollyflex.stock.fim.setup_fim",
 	"a3_jollyflex.buying.stores.setup_stores",

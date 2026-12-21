@@ -9,19 +9,20 @@
 
 	<table>
 		<tr>
-			<td class="jf-box" style="width: 55%;">
-				<div class="jf-label">{{ _("To") }}</div>
+			<td class="jf-box" style="width: 36%;">
+				<div class="jf-label">{{ _("Bill To") }}</div>
 				<strong>{{ doc.customer_name or doc.party_name }}</strong>
 				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
 				{% if doc.contact_display %}<div style="margin-top: 4px;"><span class="jf-label">{{ _("Kind attn.") }}</span> {{ doc.contact_display }}{% if doc.contact_mobile %} · {{ doc.contact_mobile }}{% endif %}{% if doc.contact_email %} · {{ doc.contact_email }}{% endif %}</div>{% endif %}
 			</td>
+			<td class="jf-box" style="width: 32%;">
+				<div class="jf-label">{{ _("Ship To") }}</div>
+				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
+			</td>
 			<td class="jf-box">
 				<table class="jf-meta">
 					<tr><td class="jf-label">{{ _("Date") }}</td><td>{{ doc.get_formatted("transaction_date") }}</td></tr>
-					{% if doc.valid_till %}<tr><td class="jf-label">{{ _("Valid till") }}</td><td>{{ doc.get_formatted("valid_till") }}</td></tr>{% endif %}
 					{% if doc.opportunity %}<tr><td class="jf-label">{{ _("Your enquiry") }}</td><td>{{ doc.opportunity }}</td></tr>{% endif %}
-					{% if doc.payment_terms_template %}<tr><td class="jf-label">{{ _("Payment") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
-					{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery terms") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
 					<tr><td class="jf-label">{{ _("Currency") }}</td><td>{{ doc.currency }}</td></tr>
 				</table>
 			</td>
@@ -64,6 +65,22 @@
 	<div class="jf-section">
 		<div class="jf-section-title">{{ _("Enclosures") }}</div>
 		<ol style="margin: 0; padding-left: 18px;">{% for e in enclosures %}<li>{% if e.enclosure_type %}{{ _(e.enclosure_type) }}: {% endif %}{{ e.description }}</li>{% endfor %}</ol>
+	</div>
+	{% endif %}
+
+	{% set terms = [
+		(_("Price"), doc.get("jf_price_basis")),
+		(_("Delivery Terms"), ((doc.incoterm or "") ~ " " ~ (doc.named_place or "")) | trim),
+		(_("Quotation Validity"), doc.get_formatted("valid_till") if doc.valid_till else ""),
+		(_("Lead Time"), doc.get("jf_lead_time")),
+		(_("Freight"), doc.get("jf_freight")),
+		(_("Payment Terms"), doc.payment_terms_template),
+		(_("Origin"), doc.get("jf_origin")),
+		(_("MOQ"), doc.get("jf_moq"))] %}
+	{% if terms | selectattr(1) | list %}
+	<div class="jf-section">
+		<div class="jf-section-title">{{ _("Terms") }}</div>
+		<table class="jf-meta">{% for label, value in terms %}{% if value %}<tr><td class="jf-label" style="width: 22%;">{{ label }}</td><td>{{ value }}</td></tr>{% endif %}{% endfor %}</table>
 	</div>
 	{% endif %}
 

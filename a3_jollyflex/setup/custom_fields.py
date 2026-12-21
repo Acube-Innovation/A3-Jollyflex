@@ -259,6 +259,18 @@ CUSTOM_FIELDS = {
 			"Set from the Opportunity type when left blank.",
 		},
 		{
+			"fieldname": "jf_price_basis",
+			"label": "Price Basis",
+			"fieldtype": "Data",
+			"insert_after": "named_place",
+			"print_hide": 1,
+			"description": "Printed under Terms, e.g. 'Ex-works, Rubber Park'.",
+		},
+		{"fieldname": "jf_lead_time", "label": "Lead Time", "fieldtype": "Data", "insert_after": "jf_price_basis", "print_hide": 1},
+		{"fieldname": "jf_freight", "label": "Freight", "fieldtype": "Data", "insert_after": "jf_lead_time", "print_hide": 1},
+		{"fieldname": "jf_origin", "label": "Origin", "fieldtype": "Data", "default": "India", "insert_after": "jf_freight", "print_hide": 1},
+		{"fieldname": "jf_moq", "label": "MOQ", "fieldtype": "Data", "insert_after": "jf_origin", "print_hide": 1},
+		{
 			# no own Section Break: Frappe would move a custom section after "terms" past the next tab
 			"fieldname": "enclosures",
 			"label": "Enclosures",

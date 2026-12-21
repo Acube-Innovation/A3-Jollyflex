@@ -31,7 +31,8 @@
 					{% if doc.delivery_date %}<tr><td class="jf-label">{{ _("Delivery") }}</td><td>{{ doc.get_formatted("delivery_date") }}</td></tr>{% endif %}
 					{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery terms") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
 					{% if ship_country and doc.customer_group == "Export" %}<tr><td class="jf-label">{{ _("Final destination") }}</td><td>{{ ship_country }}</td></tr>{% endif %}
-					{% if doc.payment_terms_template %}<tr><td class="jf-label">{{ _("Payment") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
+					{% set rates = doc.taxes | selectattr("rate") | map(attribute="rate") | list %}
+					{% if rates %}<tr><td class="jf-label">{{ _("Tax %") }}</td><td>{{ rates | sum | round(2) }}%</td></tr>{% endif %}
 				</table>
 			</td>
 		</tr>
@@ -82,7 +83,7 @@
 		</tbody>
 	</table>
 
-	{{ jf.taxes_and_totals(doc) }}
+	{{ jf.taxes_and_totals(doc, _("Total amount to be paid") if is_proforma else None) }}
 
 	{% if doc.payment_schedule and doc.payment_schedule | length > 1 %}
 	<div class="jf-section">
@@ -93,11 +94,36 @@
 	</div>
 	{% endif %}
 
+	{% if is_proforma or doc.payment_terms_template or doc.incoterm %}
+	<div class="jf-section">
+		<table class="jf-meta">
+			{% if doc.payment_terms_template %}<tr><td class="jf-label" style="width: 22%;">{{ _("Payment Terms") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
+			{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery Terms") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
+		</table>
+	</div>
+	{% endif %}
+
 	{% if doc.terms %}
 	<div class="jf-section">
 		<div class="jf-section-title">{{ _("Note") }}</div>
 		<div>{{ doc.terms }}</div>
 	</div>
+	{% endif %}
+
+	{% if is_proforma %}
+	{% set co = company_header(doc.company) %}
+	{% if co.bank %}
+	<div class="jf-section">
+		<div class="jf-section-title">{{ _("Bank Details") }}</div>
+		<table class="jf-meta">
+			<tr><td class="jf-label" style="width: 22%;">{{ _("Bank") }}</td><td>{{ co.bank.bank }}</td></tr>
+			<tr><td class="jf-label">{{ _("A/C No.") }}</td><td>{{ co.bank.bank_account_no }}</td></tr>
+			{% if co.bank.branch_code %}<tr><td class="jf-label">IFSC</td><td>{{ co.bank.branch_code }}</td></tr>{% endif %}
+			{% if co.swift %}<tr><td class="jf-label">SWIFT</td><td>{{ co.swift }}</td></tr>{% endif %}
+		</table>
+	</div>
+	{% endif %}
+	<div class="jf-section jf-muted"><strong>{{ _("Declaration") }}:</strong> {{ _("We declare that this invoice shows the actual price of goods described and all particulars are true and correct.") }}</div>
 	{% endif %}
 
 	{{ jf.signature(doc, _("Prepared by") ~ ": " ~ (frappe.db.get_value("User", doc.owner, "full_name") or doc.owner)) }}

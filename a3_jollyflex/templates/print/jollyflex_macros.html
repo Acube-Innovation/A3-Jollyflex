@@ -51,6 +51,13 @@
 		</td>
 	</tr>
 </table>
+{%- set co = company_header(doc.get("company")) -%}
+{%- if co -%}
+<div class="jf-muted" style="font-size: 9.5px;">
+	{% if co.address %}{{ co.address }}<br>{% endif %}
+	{% if co.tax_id %}GST NO: {{ co.tax_id }}{% endif %}{% if co.phone_no %} · Tel: {{ co.phone_no }}{% endif %}{% if co.email %} · {{ co.email }}{% endif %}{% if co.website %} · {{ co.website }}{% endif %}
+</div>
+{%- endif -%}
 <hr class="jf-rule">
 {%- endmacro -%}
 
@@ -75,7 +82,7 @@
 	{% for uom, qty in totals.items() %}{{ frappe.utils.fmt_money(qty, precision=(0 if qty == (qty | int) else 2)) }} {{ uom }}{% if not loop.last %} · {% endif %}{% endfor %}
 {%- endmacro -%}
 
-{%- macro taxes_and_totals(doc) -%}
+{%- macro taxes_and_totals(doc, grand_label=None) -%}
 <table class="jf-totals">
 	<tr><td class="jf-muted">{{ _("Taxable Value") }}</td><td class="text-right">{{ doc.get_formatted("net_total") }}</td></tr>
 	{% for tax in doc.taxes %}{% if tax.tax_amount %}
@@ -87,7 +94,7 @@
 	{% if doc.rounding_adjustment and not doc.disable_rounded_total %}
 	<tr><td class="jf-muted">{{ _("Rounding") }}</td><td class="text-right">{{ doc.get_formatted("rounding_adjustment") }}</td></tr>
 	{% endif %}
-	<tr class="jf-grand"><td>{{ _("Total") }}</td><td class="text-right">{{ doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") }}</td></tr>
+	<tr class="jf-grand"><td>{{ grand_label or _("Total") }}</td><td class="text-right">{{ doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") }}</td></tr>
 </table>
 {% if doc.in_words %}<div class="jf-section"><span class="jf-label">{{ _("Amount in words") }}</span><br>{{ doc.in_words }}</div>{% endif %}
 {%- endmacro -%}

@@ -81,3 +81,19 @@ def compound_recipe(bom) -> dict:
 	if len(stages) == 2:  # FB total PHR includes the master batch
 		stages[1]["phr"] = round(stages[0]["phr"] + stages[1]["phr"], 2)
 	return {"stages": stages, "base": base}
+
+
+def company_header(company) -> dict:
+	"""GSTIN, phone, email, website, one-line address and default bank account of a company, for print headers."""
+	import frappe
+
+	if not company:
+		return {}
+	co = frappe.db.get_value("Company", company, ["tax_id", "phone_no", "email", "website", "default_bank_account"], as_dict=True) or {}
+	link = frappe.db.get_value("Dynamic Link", {"link_doctype": "Company", "link_name": company, "parenttype": "Address"}, "parent")
+	a = frappe.db.get_value("Address", link, ["address_line1", "address_line2", "city", "state", "pincode"], as_dict=True) if link else None
+	co["address"] = ", ".join(x for x in (a.address_line1, a.address_line2, a.city, a.state, a.pincode) if x) if a else ""
+	if co.get("default_bank_account"):
+		co["bank"] = frappe.db.get_value("Bank Account", {"account": co.default_bank_account, "company": company}, ["bank", "bank_account_no", "branch_code", "account_name"], as_dict=True)
+		co["swift"] = frappe.db.get_value("Bank", co["bank"].bank, "swift_number") if co["bank"] else None
+	return co
