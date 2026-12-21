@@ -246,8 +246,12 @@ doc_events = {
 		"validate": "a3_jollyflex.buying.material_request.validate",
 	},
 	"Purchase Receipt": {
+		"validate": "a3_jollyflex.stock.compound_qc.validate",
 		"before_submit": "a3_jollyflex.stock.receipt_tag.before_submit",
 	},
+	"Subcontracting Receipt": {"validate": "a3_jollyflex.stock.compound_qc.validate"},
+	"Stock Entry": {"validate": "a3_jollyflex.stock.compound_qc.validate"},
+	"Packing Slip": {"validate": "a3_jollyflex.stock.qc_block.validate"},
 	"Job Card": {
 		"before_validate": [
 			"a3_jollyflex.stock.job_card_priority.before_validate",
