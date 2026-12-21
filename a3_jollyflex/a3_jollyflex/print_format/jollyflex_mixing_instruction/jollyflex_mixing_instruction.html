@@ -1,0 +1,41 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Mixing / sulphuring instruction slip (MIS) from a compound Work Order: what to weigh for each batch. -#}
+{%- set batches = doc.get("jf_no_of_batches") or 1 -%}
+{%- set bom_qty = frappe.db.get_value("BOM", doc.bom_no, "quantity") or doc.qty -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead, _("MIXING / SULPHURING INSTRUCTION SLIP (MIS)"), _("Mixing No."), doc.name) }}
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 55%;">
+				<div class="jf-label">{{ _("Compound") }}</div>
+				<strong>{{ doc.item_name or doc.production_item }}</strong>
+				<div class="jf-code">{{ doc.production_item }}{% if doc.bom_no %} · {{ doc.bom_no }}{% endif %}</div>
+				<div style="margin-top: 6px; font-size: 14px;"><strong>{{ doc.get_formatted("qty") }} {{ doc.stock_uom }}</strong></div>
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Initiated By") }}</td><td>&nbsp;</td></tr>
+					<tr><td class="jf-label">{{ _("Prepared By") }}</td><td>{{ frappe.db.get_value("User", doc.owner, "full_name") }}</td></tr>
+					<tr><td class="jf-label">{{ _("Prepared Date") }}</td><td>{{ frappe.utils.format_date(doc.creation) }}</td></tr>
+					<tr><td class="jf-label">{{ _("Batch Weight") }}</td><td><strong>{{ fmt_weight(bom_qty) }}</strong>{% if batches > 1 %} × {{ batches }} {{ _("batches") }}{% endif %}</td></tr>
+					<tr><td class="jf-label">{{ _("Issued to") }}</td><td>{{ doc.get("jf_issued_to") or "" }}&nbsp;</td></tr>
+					{% if doc.material_request %}<tr><td class="jf-label">MRS No.</td><td>{{ doc.material_request }}</td></tr>{% endif %}
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<div class="jf-section-title jf-section">{{ _("Materials to weigh") }}</div>
+	<table class="jf-items">
+		<tr><th style="width: 4%;">#</th><th style="width: 10%;">MCODE</th><th>{{ _("Material") }}</th><th class="text-right" style="width: 16%;">{{ _("Per batch") }}</th>
+			<th class="text-right" style="width: 16%;">{{ _("Total required") }}</th><th style="width: 16%;">{{ _("Batch no.") }}</th><th style="width: 14%;">{{ _("Weighed") }}</th></tr>
+		{% for row in doc.required_items %}
+		<tr><td>{{ row.idx }}</td><td>{{ row.item_code }}</td><td>{{ row.item_name }}</td>
+			<td class="text-right">{{ fmt_weight(row.required_qty / batches) if row.stock_uom | default("Kg") == "Kg" else row.get_formatted("required_qty") }}</td>
+			<td class="text-right">{{ fmt_weight(row.required_qty) if row.stock_uom | default("Kg") == "Kg" else row.get_formatted("required_qty") }}</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+		{% endfor %}
+	</table>
+	{% if doc.description %}<div class="jf-section"><span class="jf-label">{{ _("Remarks") }}</span> {{ doc.description }}</div>{% endif %}
+	<table class="jf-sign"><tr><td><span class="jf-line">{{ _("Prepared") }}</span></td><td class="text-center"><span class="jf-line">{{ _("Issued") }}</span></td><td class="text-right"><span class="jf-line">{{ _("Mixed by") }}</span></td></tr></table>
+</div>

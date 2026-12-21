@@ -84,6 +84,8 @@ jinja = {
 	"methods": [
 		"a3_jollyflex.print_utils.group_by_family",
 		"a3_jollyflex.print_utils.total_qty_by_uom",
+		"a3_jollyflex.print_utils.compound_recipe",
+		"a3_jollyflex.print_utils.fmt_weight",
 	],
 }
 # jinja = {

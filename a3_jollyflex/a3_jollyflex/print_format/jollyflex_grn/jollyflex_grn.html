@@ -1,0 +1,51 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Goods Receipt Note (store format JF/STORE/004) from a Purchase Receipt. -#}
+{%- set po = doc.items[0].purchase_order if doc.items else None -%}
+{%- set po_date = frappe.db.get_value("Purchase Order", po, "transaction_date") if po else None -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead, _("GOODS RECEIPT NOTE"), _("GRN No."), doc.name, "JF/STORE/004") }}
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 55%;">
+				<div class="jf-label">{{ _("Party") }}</div>
+				<strong>{{ doc.supplier_name or doc.supplier }}</strong>
+				{% if doc.supplier_address %}<div class="jf-muted">{{ doc.address_display | striptags }}</div>{% endif %}
+				{% if doc.get("supplier_gstin") %}<div class="jf-code">GST: {{ doc.supplier_gstin }}</div>{% endif %}
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("PO No.") }}</td><td>{{ po or "" }}</td></tr>
+					<tr><td class="jf-label">{{ _("PO Date") }}</td><td>{{ frappe.utils.format_date(po_date) if po_date else "" }}</td></tr>
+					<tr><td class="jf-label">{{ _("Invoice No.") }}</td><td>{{ doc.bill_no or "" }}</td></tr>
+					<tr><td class="jf-label">{{ _("Invoice Date") }}</td><td>{{ frappe.utils.format_date(doc.bill_date) if doc.bill_date else "" }}</td></tr>
+					<tr><td class="jf-label">{{ _("Item Received Date") }}</td><td>{{ doc.get_formatted("posting_date") }}</td></tr>
+					<tr><td class="jf-label">{{ _("Purchase / Other") }}</td><td>{{ _("PURCHASE") if po else _("OTHER PURCHASE") }}</td></tr>
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<table class="jf-items">
+		<tr><th style="width: 4%;">{{ _("Sl") }}</th><th>{{ _("Description of items") }}</th><th style="width: 9%;">HSN</th><th style="width: 12%;">{{ _("Batch") }}</th>
+			<th class="text-right" style="width: 11%;">{{ _("Qty") }}</th><th class="text-right" style="width: 10%;">{{ _("Rate") }}</th><th class="text-right" style="width: 13%;">{{ _("Amount") }}</th></tr>
+		{% for row in doc.items %}
+		<tr><td>{{ row.idx }}</td><td><strong>{{ row.item_name or row.item_code }}</strong><div class="jf-code">{{ row.item_code }}{% if row.warehouse %} · {{ row.warehouse }}{% endif %}</div></td>
+			<td>{{ row.get("gst_hsn_code") or "" }}</td><td>{{ row.batch_no or "" }}</td>
+			<td class="text-right">{{ row.get_formatted("qty") }} {{ row.uom }}</td><td class="text-right">{{ row.get_formatted("rate") }}</td><td class="text-right">{{ row.get_formatted("amount") }}</td></tr>
+		{% endfor %}
+	</table>
+
+	<table class="jf-totals">
+		<tr><td class="jf-muted">{{ _("Gross Amount") }}</td><td class="text-right">{{ doc.get_formatted("total") }}</td></tr>
+		{% for t in doc.taxes %}<tr><td class="jf-muted">{{ t.description }}</td><td class="text-right">{{ t.get_formatted("tax_amount") }}</td></tr>{% endfor %}
+		<tr class="jf-grand"><td>{{ _("Total") }}</td><td class="text-right">{{ doc.get_formatted("grand_total") }}</td></tr>
+	</table>
+
+	<div class="jf-section"><table class="jf-meta">
+		<tr><td class="jf-label">{{ _("Requested By") }}</td><td>&nbsp;</td><td class="jf-label">{{ _("Section") }}</td><td>&nbsp;</td></tr>
+		<tr><td class="jf-label">{{ _("Requirement Details") }}</td><td>&nbsp;</td><td class="jf-label">{{ _("Expenditure Head") }}</td><td>RM / ASSET / CONSUMABLE / MAINTENANCE / PRINTING &amp; STATIONERY</td></tr>
+	</table></div>
+	<div class="jf-note">{{ _("These goods have been physically inspected and received in my presence.") }}</div>
+	<table class="jf-sign"><tr><td><span class="jf-line">{{ _("Received by") }}</span></td><td class="text-right"><span class="jf-line">{{ _("Store In-charge") }}</span></td></tr></table>
+</div>
