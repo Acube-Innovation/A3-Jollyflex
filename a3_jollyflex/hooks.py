@@ -48,6 +48,7 @@ doctype_js = {
 	"Project": "public/js/fim_receipt.js",
 	"Opportunity": ["public/js/fim_receipt.js", "public/js/opportunity.js"],
 	"Quality Inspection": "public/js/buying.js",
+	"Job Card": "public/js/job_card.js",
 	"Subcontracting Order": "public/js/buying.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
@@ -246,8 +247,12 @@ doc_events = {
 		"before_submit": "a3_jollyflex.stock.receipt_tag.before_submit",
 	},
 	"Job Card": {
-		"before_validate": "a3_jollyflex.stock.job_card_priority.before_validate",
+		"before_validate": [
+			"a3_jollyflex.stock.job_card_priority.before_validate",
+			"a3_jollyflex.stock.job_card_stock.before_validate",
+		],
 		"on_update": "a3_jollyflex.stock.job_card_priority.on_update",
+		"on_update_after_submit": "a3_jollyflex.stock.job_card_stock.on_update_after_submit",
 	},
 	"Pick List": {"validate": "a3_jollyflex.stock.qc_block.validate"},
 	"Delivery Note": {"validate": "a3_jollyflex.stock.qc_block.validate"},

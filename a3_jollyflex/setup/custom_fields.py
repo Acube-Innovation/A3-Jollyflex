@@ -397,6 +397,10 @@ CUSTOM_FIELDS = {
 		},
 	],
 	"Job Card": [
+		{"fieldname": "jf_material_section", "label": "Material at Workstation", "fieldtype": "Section Break", "insert_after": "items", "collapsible": 1},
+		{"fieldname": "jf_material_counts", "label": "Material at Workstation", "fieldtype": "Table", "options": "Job Card Material Count",
+		 "insert_after": "jf_material_section", "allow_on_submit": 1,
+		 "description": "Opening, used and closing quantity of the materials transferred to this workstation."},
 		{"fieldname": "jf_priority", "label": "Priority", "fieldtype": "Select", "options": "Normal\nUrgent", "default": "Normal",
 		 "insert_after": "work_order", "fetch_from": "work_order.jf_priority", "fetch_if_empty": 1, "in_list_view": 1, "in_standard_filter": 1,
 		 "description": "Urgent cards are scheduled ahead of other planned cards on the same workstation. Drag in the Gantt view or move in the Kanban view."},
