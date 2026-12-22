@@ -1,0 +1,35 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"jf00000003\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"Jollyflex CRM & NPD Dashboard\", \"col\": 12}}]",
+ "creation": "2026-12-22 12:29:03.301110",
+ "custom_blocks": [
+  {
+   "custom_block_name": "Jollyflex CRM & NPD Dashboard",
+   "label": "Jollyflex CRM & NPD Dashboard"
+  }
+ ],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "hide_custom": 0,
+ "icon": "handshake",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "CRM and NPD Insights",
+ "link_type": "DocType",
+ "links": [],
+ "modified": "2026-12-22 12:30:23.167683",
+ "modified_by": "Administrator",
+ "module": "Jollyflex Insights",
+ "name": "CRM and NPD Insights",
+ "number_cards": [],
+ "owner": "Administrator",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 3.0,
+ "shortcuts": [],
+ "standard": 1,
+ "title": "CRM and NPD Insights",
+ "type": "Workspace"
+}

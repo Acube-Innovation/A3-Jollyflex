@@ -1,0 +1,15 @@
+<!-- Jollyflex Insights dock icon. Reuses ERPNext's soft-icon classes (soft-body / soft-accent) so it
+     matches the other dock tiles in both themes. -->
+<svg id="jollyflex-symbols" aria-hidden="true" style="display: none;" class="icon" xmlns="http://www.w3.org/2000/svg">
+	<symbol id="icon-insights-soft" viewBox="0 0 24 24" class="soft-icon">
+		<rect x="2.5" y="3" width="19" height="18" rx="3" class="soft-body"/>
+		<rect x="6" y="12" width="2.6" height="5.5" rx="1" class="soft-accent"/>
+		<rect x="10.7" y="8.5" width="2.6" height="9" rx="1" class="soft-accent"/>
+		<rect x="15.4" y="10.5" width="2.6" height="7" rx="1" class="soft-accent"/>
+	</symbol>
+	<symbol id="icon-jollyflex-soft" viewBox="0 0 24 24" class="soft-icon">
+		<circle cx="12" cy="12" r="9.5" class="soft-body"/>
+		<circle cx="12" cy="12" r="5.5" class="soft-accent"/>
+		<circle cx="12" cy="12" r="2"/>
+	</symbol>
+</svg>

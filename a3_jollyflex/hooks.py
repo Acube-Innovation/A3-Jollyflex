@@ -25,8 +25,11 @@ required_apps = ["frappe/erpnext"]
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/a3_jollyflex/css/a3_jollyflex.css"
+app_include_css = "jf_desk.bundle.css"
 # app_include_js = "/assets/a3_jollyflex/js/a3_jollyflex.js"
+# red & white module dashboards shown inside the ERPNext workspaces
+app_include_js = "jf_dashboard.bundle.js"
+app_include_icons = ["/assets/a3_jollyflex/icons/jollyflex-icons.svg"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/a3_jollyflex/css/a3_jollyflex.css"
@@ -121,6 +124,7 @@ after_migrate = [
 	"a3_jollyflex.buying.stores.setup_stores",
 	"a3_jollyflex.setup.manufacturing.setup_manufacturing",
 	"a3_jollyflex.setup.quality.setup_quality",
+	"a3_jollyflex.setup.dashboard_blocks.setup_dashboard_blocks",
 ]
 
 # Owned by the app: re-applied on every migrate, edits made on the site are overwritten.

@@ -1,0 +1,32 @@
+{
+ "app": "a3_jollyflex",
+ "creation": "2026-12-22 12:28:39.131406",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "insights-soft",
+   "link_to": "Jollyflex Insights",
+   "link_type": "Sidebar",
+   "title": "Insights"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "jollyflex-soft",
+   "link_to": "A3 Jollyflex",
+   "link_type": "Sidebar",
+   "title": "Jollyflex"
+  }
+ ],
+ "modified": "2026-12-22 12:30:23.311586",
+ "modified_by": "Administrator",
+ "mount_on": "erpnext",
+ "name": "a3_jollyflex",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}

@@ -1,0 +1,2 @@
+/* Jollyflex Insights workspaces use the full page width, like ERPNext's own dashboards (Frappe caps workspaces at 900px). */
+[data-page-route="Workspaces"] .layout-main:has(.jf-host) { max-width: none !important; }

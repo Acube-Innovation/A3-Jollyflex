@@ -1,0 +1,35 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"jf00000006\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"Jollyflex Stores & Quality Dashboard\", \"col\": 12}}]",
+ "creation": "2026-12-22 12:29:03.335771",
+ "custom_blocks": [
+  {
+   "custom_block_name": "Jollyflex Stores & Quality Dashboard",
+   "label": "Jollyflex Stores & Quality Dashboard"
+  }
+ ],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "hide_custom": 0,
+ "icon": "shield-check",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Stores and Quality Insights",
+ "link_type": "DocType",
+ "links": [],
+ "modified": "2026-12-22 12:30:23.216719",
+ "modified_by": "Administrator",
+ "module": "Jollyflex Insights",
+ "name": "Stores and Quality Insights",
+ "number_cards": [],
+ "owner": "Administrator",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 6.0,
+ "shortcuts": [],
+ "standard": 1,
+ "title": "Stores and Quality Insights",
+ "type": "Workspace"
+}

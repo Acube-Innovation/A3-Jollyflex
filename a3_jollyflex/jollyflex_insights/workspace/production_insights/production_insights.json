@@ -1,0 +1,35 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"jf00000005\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"Jollyflex Production Dashboard\", \"col\": 12}}]",
+ "creation": "2026-12-22 12:29:03.321349",
+ "custom_blocks": [
+  {
+   "custom_block_name": "Jollyflex Production Dashboard",
+   "label": "Jollyflex Production Dashboard"
+  }
+ ],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "hide_custom": 0,
+ "icon": "factory",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Production Insights",
+ "link_type": "DocType",
+ "links": [],
+ "modified": "2026-12-22 12:30:23.202284",
+ "modified_by": "Administrator",
+ "module": "Jollyflex Insights",
+ "name": "Production Insights",
+ "number_cards": [],
+ "owner": "Administrator",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 5.0,
+ "shortcuts": [],
+ "standard": 1,
+ "title": "Production Insights",
+ "type": "Workspace"
+}
