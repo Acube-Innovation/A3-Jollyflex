@@ -228,6 +228,7 @@ doc_events = {
 		"on_update": "a3_jollyflex.crm.opportunity.on_update",
 	},
 	"Quotation": {
+		"autoname": "a3_jollyflex.crm.quotation.autoname",
 		"validate": "a3_jollyflex.crm.quotation.validate",
 	},
 	"Sales Order": {
