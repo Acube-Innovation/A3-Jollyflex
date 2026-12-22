@@ -9,3 +9,4 @@ a3_jollyflex.patches.v0_1.quotation_enclosures_to_table
 a3_jollyflex.patches.v0_1.set_quotation_price_source
 a3_jollyflex.patches.v0_1.rnd_user_can_create_items
 a3_jollyflex.patches.v0_1.compound_mb_do_not_explode
+a3_jollyflex.patches.v0_1.set_tax_invoice_print_format

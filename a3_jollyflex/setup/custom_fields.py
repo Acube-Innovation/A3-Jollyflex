@@ -70,6 +70,66 @@ CONSTRUCTION = [
 ]
 
 
+# Manufacturing process of a rigid-line hose, for the process spec JF/TECH/III/002 (BOM only). Same form as CONSTRUCTION.
+# Steps 1-11 follow the client's sheet; sizes already on the BOM (compounds, thicknesses, pressures) are reused, not repeated.
+PROCESS = [
+	("jf_process_section", "Manufacturing Process Spec (JF/TECH/III/002)", "Section Break"),
+	("jf_spec_revision", "Spec Revision No.", "Data"),
+	("jf_spec_reason", "Reason for Revision", "Small Text"),
+	("jf_process_col", None, "Column Break"),
+	("jf_mandrel_od", "1. Mandrel OD (mm)", "Float"),
+	("jf_lubrication", "1. Lubrication", "Data"),
+	("jf_inner_section", "2. Inner Compound Application", "Section Break"),
+	("jf_inner_sheet", "Calendered Sheet Thickness & Width (mm, mm)", "Data"),
+	("jf_inner_layers", "No. of Rubber Sheet Layers", "Int"),
+	("jf_inner_overlap", "Inner Overlap (%)", "Float"),
+	("jf_inner_od", "Final Inner OD (mm)", "Float"),
+	("jf_reinf_section", "3. Reinforcement Application", "Section Break"),
+	("jf_fabric_thickness", "Frictioned Fabric Thickness (mm)", "Float"),
+	("jf_fabric_orientation", "Fabric Application Orientation", "Data"),
+	("jf_ply_overlap", "Ply Overlap (mm)", "Data"),
+	("jf_middle_rubber", "Middle Rubber Layer Thickness & Overlap", "Small Text"),
+	("jf_conductive_wire", "Conductive Wire Thickness & No. of Yarn", "Data"),
+	("jf_reinf_col", None, "Column Break"),
+	("jf_ply_h1", "1st Ply (H1) (mm)", "Float"),
+	("jf_ply_h2", "2nd Ply (H2) (mm)", "Float"),
+	("jf_ply_h3", "3rd Ply (H3) (mm)", "Float"),
+	("jf_ply_h4", "4th Ply (H4) (mm)", "Float"),
+	("jf_ply_h5", "5th Ply (H5) (mm)", "Float"),
+	("jf_ply_h6", "6th Ply (H6) (mm)", "Float"),
+	("jf_reinf_od", "Final Reinforcement OD (mm)", "Float"),
+	("jf_reinf_thickness", "Total Thickness of Reinforcement (mm)", "Float"),
+	("jf_cover_section", "4. Cover Compound Application", "Section Break"),
+	("jf_cover_sheet", "Calendered Cover Sheet Thickness (mm)", "Float"),
+	("jf_cover_layers", "No. of Cover Sheet Layers", "Int"),
+	("jf_cover_overlap", "Cover Overlap (%)", "Float"),
+	("jf_cover_od", "Final Cover OD (mm)", "Float"),
+	("jf_label_section", "5-8. Label, Bandage, Curing, Unwrapping", "Section Break"),
+	("jf_ht_label", "5. Heat Transfer Label", "Data"),
+	("jf_code_strips", "5. No. of Code Strips & Location", "Data"),
+	("jf_bandage_material", "6. Bandage / Tape Material", "Data"),
+	("jf_tape_width", "6. Tape Width (mm)", "Float"),
+	("jf_lubricant_dilution", "6. Lubricant and Water Dilution Ratio", "Data"),
+	("jf_bandage_overlap", "6. Bandage Overlap (%)", "Float"),
+	("jf_label_col", None, "Column Break"),
+	("jf_cure_time", "7. Curing Time (min)", "Float"),
+	("jf_cure_pressure", "7. Steam Pressure (bar)", "Float"),
+	("jf_cure_temp", "7. Curing Temperature (°C)", "Float"),
+	("jf_bandage_removal", "8. Bandage Removal (hours after curing)", "Data"),
+	("jf_mandrel_extraction", "8. Mandrel Extraction / Removal", "Data"),
+	("jf_test_section", "9-11. Hydrostatic Test, Inspection, Packaging", "Section Break"),
+	("jf_change_length", "9. Change in Length @ 18 bar (%)", "Float"),
+	("jf_change_od", "9. Change in OD @ 18 bar, at centre (%)", "Float"),
+	("jf_twist", "9. Twist @ 18 bar, max (°/m)", "Float"),
+	("jf_coil_length", "10. Hose Length to be Coiled (m)", "Data"),
+	("jf_concentricity", "10. Concentricity (mm)", "Float"),
+	("jf_flexibility", "10. Flexibility @ MBR (T/D, min)", "Data"),
+	("jf_test_col", None, "Column Break"),
+	("jf_pack_colour", "11. Colour Code of Packaging", "Data"),
+	("jf_label_sticker", "11. Label Sticker", "Small Text"),
+]
+
+
 def stamped_fields(insert_after: str, allow_on_submit: int = 0, spec=STAMPED) -> list[dict]:
 	fields = []
 	for fieldname, label, fieldtype, *options in spec:
@@ -104,6 +164,7 @@ CUSTOM_FIELDS = {
 		# editable after submit: criteria describe the product, not the costing, and old BOMs need filling in
 		*stamped_fields("jf_npd", allow_on_submit=1),
 		*stamped_fields("jf_testing_certification", allow_on_submit=1, spec=CONSTRUCTION),
+		*stamped_fields("jf_construction_notes", allow_on_submit=1, spec=PROCESS),
 	],
 	"Project": [
 		{
@@ -204,8 +265,8 @@ CUSTOM_FIELDS = {
 		{
 			"fieldname": "enclosures_section",
 			"label": "Enclosures",
-			"fieldtype": "Section Break",
-			"insert_after": "items",  # not after "total": Frappe pushes a section after a tab's last field into the next tab
+			"fieldtype": "Tab Break",
+			"insert_after": "competitors",  # last field of the first tab: Enclosures is the second tab
 		},
 		{
 			"fieldname": "enclosures",
@@ -220,8 +281,8 @@ CUSTOM_FIELDS = {
 		{
 			"fieldname": "enclosures_section",
 			"label": "Enclosures",
-			"fieldtype": "Section Break",
-			"insert_after": "utm_content",
+			"fieldtype": "Tab Break",
+			"insert_after": "blog_subscriber",  # last field of the first tab: Enclosures is the second tab
 		},
 		{
 			"fieldname": "enclosures",
@@ -236,6 +297,36 @@ CUSTOM_FIELDS = {
 		{"fieldname": "jf_priority", "label": "Priority", "fieldtype": "Select", "options": "Normal\nUrgent", "default": "Normal",
 		 "insert_after": "delivery_date", "in_standard_filter": 1, "allow_on_submit": 1,
 		 "description": "Urgent: the work orders and job cards of this order are scheduled ahead of other planned work."},
+		# Header fields of the client's Sales Order sheet. Prepared Name is the document owner.
+		{"fieldname": "jf_dispatch_section", "label": "Dispatch", "fieldtype": "Section Break", "insert_after": "jf_priority", "collapsible": 1},
+		{"fieldname": "jf_sales_type", "label": "Sales Type", "fieldtype": "Select", "options": "\nExport\nDomestic", "insert_after": "jf_dispatch_section", "allow_on_submit": 1},
+		{"fieldname": "jf_rate_type", "label": "Type of Rate", "fieldtype": "Data", "insert_after": "jf_sales_type", "allow_on_submit": 1},
+		{"fieldname": "jf_freight_pct", "label": "Freight Charge Collected (%)", "fieldtype": "Percent", "insert_after": "jf_rate_type", "allow_on_submit": 1},
+		{"fieldname": "jf_dispatch_col", "fieldtype": "Column Break", "insert_after": "jf_freight_pct"},
+		{"fieldname": "jf_transporter", "label": "Transporter", "fieldtype": "Data", "insert_after": "jf_dispatch_col", "allow_on_submit": 1},
+		{"fieldname": "jf_transporter_id", "label": "Transporter ID", "fieldtype": "Data", "insert_after": "jf_transporter", "allow_on_submit": 1,
+		 "description": "GST transporter ID."},
+	],
+	"Company": [
+		{"fieldname": "jf_gst_jurisdiction", "label": "GST Division / Range", "fieldtype": "Small Text", "insert_after": "tax_id",
+		 "description": "Printed on the proforma invoice, e.g. Central Goods and Services Division and Range."},
+	],
+	"Sales Order Item": [
+		{"fieldname": "jf_batch", "label": "Batch / Brand", "fieldtype": "Data", "insert_after": "customer_item_code", "allow_on_submit": 1},
+	],
+	"Delivery Note": [
+		# Header fields of the client's Delivery Order sheet. Courier / Transporter is the standard Transporter Name.
+		{"fieldname": "jf_transporter_id", "label": "Transporter ID", "fieldtype": "Data", "insert_after": "transporter_name",
+		 "description": "GST transporter ID."},
+		{"fieldname": "jf_pallet_box_no", "label": "Pallet / Box No.", "fieldtype": "Data", "insert_after": "jf_transporter_id"},
+	],
+	"Delivery Note Item": [
+		{"fieldname": "jf_job_order_name", "label": "Job Order Name", "fieldtype": "Data", "insert_after": "item_name"},
+		{"fieldname": "jf_po_item_no", "label": "PO Item No.", "fieldtype": "Data", "insert_after": "jf_job_order_name"},
+		{"fieldname": "jf_packages", "label": "Packages", "fieldtype": "Int", "insert_after": "jf_po_item_no"},
+		{"fieldname": "jf_rolls", "label": "Rolls / Nos", "fieldtype": "Int", "insert_after": "jf_packages"},
+		{"fieldname": "jf_fittings_scope", "label": "Fittings Scope Code", "fieldtype": "Data", "insert_after": "jf_rolls"},
+		{"fieldname": "jf_remarks", "label": "Remarks", "fieldtype": "Small Text", "insert_after": "jf_fittings_scope"},
 	],
 	"Purchase Receipt Item": [
 		{"fieldname": "jf_supplier_batch_no", "label": "Supplier Batch No.", "fieldtype": "Data", "insert_after": "batch_no", "columns": 1,

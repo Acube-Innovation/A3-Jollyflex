@@ -1,51 +1,64 @@
 {%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
-{#- Compound formulation sheet (client format E132): MCODE, category, material, grade, PHR and batch weights for the full and the half batch. -#}
+{#- Compound formulation sheet (client format E132, landscape). Weights follow the client's formula: PHR / master-batch total PHR x batch size, with a fixed 70 kg and 35 kg batch. -#}
 {%- set rec = compound_recipe(doc) -%}
-{%- set rev = doc.name.split("-")[-1] -%}
+{%- set code = doc.item_name | replace("Rubber Compound ", "") -%}
+{%- set rev = "%02d" | format((doc.name.split("-")[-1]) | int) -%}
+{%- set batch = 70 -%}
+{%- set mb_phr = rec.stages[0].phr if rec.stages else 0 -%}
+{#- shortcut: names are the client's sheet sign-off, change them here when the people change. -#}
+{%- set prepared = ["Rahul AM", "Archana Biju"] -%}
+{%- set checked = ["Anil CS"] -%}
+{%- set approved = ["Asim Pakhira"] -%}
+{%- macro wt(kg) -%}{%- set f = fmt_weight(kg).split(" ") -%}<td class="text-right">{{ f[0] }}</td><td>{{ f[1] }}</td>{%- endmacro -%}
+<style>@page { size: A4 landscape; } .jf-print { font-size: 10px; } .jf-print .jf-items td, .jf-print .jf-items th { padding: 2px 4px; } .jf-print .jf-box { padding: 3px 6px; } .jf-print img { max-height: 34px; width: auto; }</style>
 <div class="jf-print">
 	{{ jf.style() }}
-	{{ jf.header(doc, letter_head, no_letterhead, _("RUBBER COMPOUND"), _("Doc No."), doc.item_name | replace("Rubber Compound ", "")) }}
-	<table class="jf-meta" style="width: auto; margin-left: auto;">
-		<tr><td class="jf-label">{{ _("BOM") }}</td><td>{{ doc.name }}</td></tr>
-		<tr><td class="jf-label">{{ _("Rev. No.") }}</td><td>{{ rev }}</td></tr>
-		<tr><td class="jf-label">{{ _("Rev. Date") }}</td><td>{{ frappe.utils.format_date(doc.modified) }}</td></tr>
+	<table class="jf-items" style="margin-top: 0;">
+		<tr>
+			<td style="width: 22%;" rowspan="3">{% if letter_head and not no_letterhead %}{{ letter_head }}{% else %}<strong>{{ doc.company }}</strong>{% endif %}</td>
+			<td style="width: 22%; background: #1f3864; color: #fff; text-align: center; font-size: 15px; font-weight: 700;" rowspan="3">{{ _("RUBBER COMPOUND") }}</td>
+			<td style="background: #1f3864; color: #fff; text-align: center; font-size: 22px; font-weight: 700;" rowspan="3">{{ code }}</td>
+			<td style="width: 20%;"><span class="jf-label">{{ _("Doc No") }}</span> {{ code }}</td>
+		</tr>
+		<tr><td><span class="jf-label">{{ _("Rev. No") }}</span> {{ rev }}</td></tr>
+		<tr><td><span class="jf-label">{{ _("Rev. Date") }}</span> {{ frappe.utils.format_date(doc.modified, "dd/MM/yyyy") }}</td></tr>
 	</table>
 
 	<table class="jf-items">
 		<tr>
-			<th style="width: 4%;">{{ _("Sl") }}</th><th style="width: 9%;">MCODE</th><th style="width: 15%;">{{ _("Material Category") }}</th><th>{{ _("Material") }}</th>
-			<th style="width: 18%;">{{ _("Grade") }}</th><th class="text-right" style="width: 7%;">PHR</th>
-			<th class="text-right" style="width: 12%;">{{ _("Batch Weight") }} ({{ fmt_weight(doc.quantity) }})</th>
-			<th class="text-right" style="width: 12%;">{{ _("Batch Weight") }} ({{ fmt_weight(doc.quantity / 2) }})</th>
+			<th style="width: 4%;">{{ _("Sl No") }}</th><th style="width: 8%;">MCODE</th><th style="width: 13%;">{{ _("Material Category") }}</th><th style="width: 20%;">{{ _("Material") }}</th>
+			<th>{{ _("Grade") }}</th><th class="text-right" style="width: 6%;">PHR</th>
+			<th class="text-right" style="width: 8%;">{{ _("Batch Weight") }} ({{ batch }}kg)</th><th style="width: 3%;">{{ _("UOM") }}</th>
+			<th class="text-right" style="width: 8%;">{{ _("Batch Weight") }} ({{ batch // 2 }}kg)</th><th style="width: 3%;">{{ _("UOM") }}</th>
 		</tr>
 		{% set ns = namespace(n=0) %}
 		{% for st in rec.stages %}
 			{% for r in st.rows %}{% set ns.n = ns.n + 1 %}
+			{% set w = (r.phr / mb_phr * batch) if mb_phr else 0 %}
 			<tr>
 				<td>{{ ns.n }}</td><td>{{ r.item_code }}</td><td>{{ r.category }}</td><td>{{ r.item }}</td><td>{{ r.grade }}</td>
 				<td class="text-right">{{ "%.2f" | format(r.phr) }}</td>
-				<td class="text-right">{{ fmt_weight(r.qty) }}</td><td class="text-right">{{ fmt_weight(r.qty / 2) }}</td>
+				{{ wt(w) }}{{ wt(w / 2) }}
 			</tr>
 			{% endfor %}
-			<tr class="jf-subtotal"><td colspan="5" class="text-right">{{ doc.item_name | replace("Rubber Compound ", "") if loop.last else (doc.item_name | replace("Rubber Compound ", "") | replace("-FB", "-MB")) }} {{ _("total PHR") }}</td>
-				<td class="text-right">{{ "%.2f" | format(st.phr) }}</td><td class="text-right">{{ fmt_weight(st.qty) }}</td><td class="text-right">{{ fmt_weight(st.qty / 2) }}</td></tr>
+			<tr class="jf-subtotal"><td colspan="5" class="text-right">{{ code if loop.last else (code | replace("-FB", "-MB")) }} {{ _("total PHR") }}</td>
+				<td class="text-right">{{ "%.2f" | format(st.phr) }}</td>
+				{% if loop.first %}<td class="text-right">{{ batch }}</td><td></td><td class="text-right">{{ batch // 2 }}</td><td></td>{% else %}<td colspan="4"></td>{% endif %}</tr>
 		{% endfor %}
 	</table>
 
-	<div class="jf-section"><div class="jf-section-title">{{ _("Basic physical properties") }}</div>
-		<table class="jf-meta"><tr>
-			<td class="jf-label">{{ _("Specific Gravity") }}</td><td>&nbsp;</td><td class="jf-label">{{ _("Hardness (Shore A)") }}</td><td>&nbsp;</td>
-			<td class="jf-label">{{ _("Tensile Strength (MPa, min)") }}</td><td>&nbsp;</td><td class="jf-label">{{ _("EB % (min)") }}</td><td>&nbsp;</td>
-		</tr></table>
-	</div>
-	<div class="jf-section"><span class="jf-label">{{ _("Distribution") }}</span> DC / Technical / Vendor or Purchase<br>
-		<span class="jf-label">{{ _("Reason for change") }}</span> {{ doc.get("jf_construction_notes") or "" }}</div>
+	<table class="jf-box" style="margin-top: 8px;"><tr><td>
+		<strong>{{ _("Basic physical properties") }}</strong><br>
+		{{ _("Specific Gravity") }} :&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{ _("Hardness") }} : {{ _("Shore A") }}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{ _("Tensile Strength") }} : {{ _("MPa (Minimum)") }}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;EB % : {{ _("(Minimum)") }}
+	</td></tr></table>
+	<table class="jf-box" style="margin-top: 6px;"><tr><td>
+		<strong>{{ _("Distribution") }} :</strong> DC / Technical / Vendor or Purchase<br>
+		<strong>{{ _("Reason for change") }} :</strong> {{ doc.get("jf_construction_notes") or "" }}
+	</td></tr></table>
 
-	<table class="jf-sign">
-		<tr>
-			<td><span class="jf-line">{{ _("Prepared By") }}</span></td>
-			<td class="text-center"><span class="jf-line">{{ _("Checked By") }}</span></td>
-			<td class="text-right"><span class="jf-line">{{ _("Approved By") }}</span></td>
-		</tr>
-	</table>
+	<table class="jf-box" style="margin-top: 6px;"><tr>
+		<td style="width: 34%; vertical-align: top;"><strong>{{ _("Prepared By") }}</strong>{% for n in prepared %}<div>{{ n }}</div>{% endfor %}</td>
+		<td style="width: 34%; vertical-align: top;"><strong>{{ _("Checked By") }}</strong>{% for n in checked %}<div>{{ n }}</div>{% endfor %}</td>
+		<td style="vertical-align: top;" class="text-right"><strong>{{ _("Approved By") }}</strong>{% for n in approved %}<div>{{ n }}</div>{% endfor %}</td>
+	</tr></table>
 </div>

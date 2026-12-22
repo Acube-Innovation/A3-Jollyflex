@@ -20,6 +20,7 @@ ADDRESS = {
 	"pincode": "683556",
 	"country": "India",
 }
+GST_JURISDICTION = "Central Goods and Services Division : Perumbavoor Central Goods and Services Range : Kizhakkambalam."
 BANK = {"bank": "South Indian Bank", "branch": "Elamakkara", "account_no": "0532083000000019", "ifsc": "SIBL0000532"}
 
 
@@ -29,6 +30,8 @@ def setup_company_details():
 		for field, value in DETAILS.items():
 			if not doc.get(field):
 				doc.set(field, value)
+		if not doc.get("jf_gst_jurisdiction"):
+			doc.jf_gst_jurisdiction = GST_JURISDICTION
 		if not frappe.db.exists("Dynamic Link", {"link_doctype": "Company", "link_name": company, "parenttype": "Address"}):
 			frappe.get_doc(
 				{"doctype": "Address", "address_title": company, "address_type": "Office", **ADDRESS,

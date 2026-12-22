@@ -3,41 +3,35 @@
 <div class="jf-print">
 	{{ jf.style() }}
 	{{ jf.header(doc, letter_head, no_letterhead,
-		_("BUDGETARY QUOTATION") if budgetary else _("QUOTATION"),
-		_("No."), doc.name,
-		_("Indicative prices, not for ordering") if budgetary else None) }}
+		_("BUDGETARY QUOTE") if budgetary else _("QUOTE"),
+		_("Quote No:"), doc.name,
+		_("Indicative prices, not for ordering") if budgetary else None,
+		_("Quote Date:"), doc.get_formatted("transaction_date")) }}
 
 	<table>
 		<tr>
-			<td class="jf-box" style="width: 36%;">
+			<td class="jf-box" style="width: 50%;">
+				<div class="jf-label">{{ _("Ship To") }}</div>
+				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<strong>{{ doc.customer_name or doc.party_name }}</strong>{{ doc.address_display or "" }}{% endif %}
+			</td>
+			<td class="jf-box">
 				<div class="jf-label">{{ _("Bill To") }}</div>
 				<strong>{{ doc.customer_name or doc.party_name }}</strong>
 				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
 				{% if doc.contact_display %}<div style="margin-top: 4px;"><span class="jf-label">{{ _("Kind attn.") }}</span> {{ doc.contact_display }}{% if doc.contact_mobile %} · {{ doc.contact_mobile }}{% endif %}{% if doc.contact_email %} · {{ doc.contact_email }}{% endif %}</div>{% endif %}
 			</td>
-			<td class="jf-box" style="width: 32%;">
-				<div class="jf-label">{{ _("Ship To") }}</div>
-				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
-			</td>
-			<td class="jf-box">
-				<table class="jf-meta">
-					<tr><td class="jf-label">{{ _("Date") }}</td><td>{{ doc.get_formatted("transaction_date") }}</td></tr>
-					{% if doc.opportunity %}<tr><td class="jf-label">{{ _("Your enquiry") }}</td><td>{{ doc.opportunity }}</td></tr>{% endif %}
-					<tr><td class="jf-label">{{ _("Currency") }}</td><td>{{ doc.currency }}</td></tr>
-				</table>
-			</td>
 		</tr>
 	</table>
-
-	<p style="margin: 10px 0 0;">{{ _("Dear Sir / Madam,") }}<br>{{ _("Thank you for your enquiry. We are pleased to quote as below.") }}</p>
+	<div class="jf-muted" style="margin-top: 4px;">{% if doc.opportunity %}{{ _("Your enquiry") }}: {{ doc.opportunity }} · {% endif %}{{ _("Currency") }}: {{ doc.currency }}</div>
 
 	<table class="jf-items">
 		<thead>
 			<tr>
 				<th style="width: 5%;" class="text-center">{{ _("Sl.") }}</th>
-				<th style="width: 47%;">{{ _("Description") }}</th>
-				<th style="width: 16%;" class="text-right">{{ _("Qty") }}</th>
-				<th style="width: 14%;" class="text-right">{{ _("Rate") }}</th>
+				<th style="width: 41%;">{{ _("Item & Description") }}</th>
+				<th style="width: 8%;" class="text-center">{{ _("UOM") }}</th>
+				<th style="width: 12%;" class="text-right">{{ _("Qty") }}</th>
+				<th style="width: 14%;" class="text-right">{{ _("List Price") }}</th>
 				<th style="width: 18%;" class="text-right">{{ _("Amount") }}</th>
 			</tr>
 		</thead>
@@ -46,15 +40,23 @@
 			<tr>
 				<td class="text-center">{{ loop.index }}</td>
 				<td>{{ jf.item_cell(row) }}</td>
-				<td class="text-right">{{ jf.qty_cell(row) }}</td>
-				<td class="text-right">{{ row.get_formatted("rate", doc) }}<div class="jf-code">/ {{ row.uom }}</div></td>
+				<td class="text-center">{{ row.uom }}</td>
+				<td class="text-right">{{ frappe.utils.fmt_money(row.qty, precision=(0 if row.qty == (row.qty | int) else 2)) }}{% if row.uom and row.stock_uom and row.uom != row.stock_uom and row.stock_qty %}<div class="jf-code">= {{ frappe.utils.fmt_money(row.stock_qty, precision=(0 if row.stock_qty == (row.stock_qty | int) else 2)) }} {{ row.stock_uom }}</div>{% endif %}</td>
+				<td class="text-right">{{ row.get_formatted("rate", doc) }}</td>
 				<td class="text-right">{{ row.get_formatted("amount", doc) }}</td>
 			</tr>
 			{% endfor %}
 		</tbody>
 	</table>
 
-	{{ jf.taxes_and_totals(doc) }}
+	<table class="jf-totals">
+		<tr><td class="jf-muted">{{ _("Sub Total") }}</td><td class="text-right">{{ doc.get_formatted("net_total") }}</td></tr>
+		<tr><td class="jf-muted">{{ _("Tax") }}</td><td class="text-right">{{ doc.get_formatted("total_taxes_and_charges") }}</td></tr>
+		{% if doc.discount_amount %}<tr><td class="jf-muted">{{ _("Discount") }}</td><td class="text-right">- {{ doc.get_formatted("discount_amount") }}</td></tr>{% endif %}
+		{% if doc.rounding_adjustment and not doc.disable_rounded_total %}<tr><td class="jf-muted">{{ _("Rounding") }}</td><td class="text-right">{{ doc.get_formatted("rounding_adjustment") }}</td></tr>{% endif %}
+		<tr class="jf-grand"><td>{{ _("Grand Total") }}</td><td class="text-right">{{ doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") }}</td></tr>
+	</table>
+	{% if doc.in_words %}<div class="jf-section"><span class="jf-label">{{ _("Amount in words") }}</span><br>{{ doc.in_words }}</div>{% endif %}
 
 	{% if budgetary %}
 	<div class="jf-note">{{ _("This is a budgetary quotation. Prices are indicative and subject to confirmation of the final specification; please ask for a firm quotation before placing an order.") }}</div>
@@ -77,12 +79,10 @@
 		(_("Payment Terms"), doc.payment_terms_template),
 		(_("Origin"), doc.get("jf_origin")),
 		(_("MOQ"), doc.get("jf_moq"))] %}
-	{% if terms | selectattr(1) | list %}
 	<div class="jf-section">
-		<div class="jf-section-title">{{ _("Terms") }}</div>
-		<table class="jf-meta">{% for label, value in terms %}{% if value %}<tr><td class="jf-label" style="width: 22%;">{{ label }}</td><td>{{ value }}</td></tr>{% endif %}{% endfor %}</table>
+		<div class="jf-section-title">{{ _("Terms & Conditions") }}</div>
+		<table class="jf-meta">{% for label, value in terms %}<tr><td class="jf-label" style="width: 22%;">{{ label }}</td><td>{{ value or "" }}</td></tr>{% endfor %}</table>
 	</div>
-	{% endif %}
 
 	{% if doc.terms %}
 	<div class="jf-section">
@@ -92,4 +92,6 @@
 	{% endif %}
 
 	{{ jf.signature(doc) }}
+	{% set site = company_header(doc.company).website %}
+	{% if site %}<div class="text-center" style="margin-top: 14px;">{{ site }}</div>{% endif %}
 </div>

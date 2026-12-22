@@ -90,7 +90,7 @@ def company_header(company) -> dict:
 
 	if not company:
 		return {}
-	co = frappe.db.get_value("Company", company, ["tax_id", "phone_no", "email", "website", "default_bank_account"], as_dict=True) or {}
+	co = frappe.db.get_value("Company", company, ["tax_id", "phone_no", "email", "website", "default_bank_account", "jf_gst_jurisdiction"], as_dict=True) or {}
 	link = frappe.db.get_value("Dynamic Link", {"link_doctype": "Company", "link_name": company, "parenttype": "Address"}, "parent")
 	a = frappe.db.get_value("Address", link, ["address_line1", "address_line2", "city", "state", "pincode"], as_dict=True) if link else None
 	co["address"] = ", ".join(x for x in (a.address_line1, a.address_line2, a.city, a.state, a.pincode) if x) if a else ""

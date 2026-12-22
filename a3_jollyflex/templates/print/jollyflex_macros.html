@@ -34,7 +34,7 @@
 {%- endmacro -%}
 
 {#- Letter head when one is set; otherwise the company name and address. -#}
-{%- macro header(doc, letter_head, no_letterhead, title, number_label, number, subtitle=None) -%}
+{%- macro header(doc, letter_head, no_letterhead, title, number_label, number, subtitle=None, date_label=None, date_value=None) -%}
 {% if letter_head and not no_letterhead %}<div class="letter-head">{{ letter_head }}</div>{% endif %}
 <table>
 	<tr>
@@ -48,6 +48,7 @@
 			<div class="jf-title">{{ title }}</div>
 			{% if subtitle %}<div class="jf-subtitle">{{ subtitle }}</div>{% endif %}
 			<div class="text-right"><span class="jf-muted">{{ number_label }}</span> <strong>{{ number }}</strong></div>
+			{% if date_label %}<div class="text-right"><span class="jf-muted">{{ date_label }}</span> <strong>{{ date_value }}</strong></div>{% endif %}
 		</td>
 	</tr>
 </table>

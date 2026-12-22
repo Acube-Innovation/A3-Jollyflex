@@ -1,0 +1,124 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Client's rigid-line hose manufacturing specification, Format No. JF/TECH/III/002: 11 process steps with UOM and specification. -#}
+{%- set item = frappe.db.get_value("Item", doc.item, ["item_name", "jf_spec_no"], as_dict=True) or {} -%}
+{%- set npd = frappe.db.get_value("NPD", doc.get("jf_npd"), ["name", "customer_name"], as_dict=True) if doc.get("jf_npd") else None -%}
+{#- shortcut: sign-off names are the client's sheet, change them here when the people change. -#}
+{%- set prepared = "Rahul AM" -%}{%- set reviewed = "Anil CS" -%}{%- set approved = "Asim Pakhira" -%}
+{%- macro step(no, title) -%}<tr class="jf-family"><td class="text-center">{{ no }}</td><td colspan="3">{{ title }}</td></tr>{%- endmacro -%}
+{%- macro row(label, uom, field, default="", suffix="", prefix="") -%}
+{%- set v = doc.get(field) if field else None -%}
+<tr><td></td><td>{{ label }}</td><td>{{ uom }}</td><td>{% if v not in (None, "", 0) %}{{ prefix }}{{ doc.get_formatted(field) }}{{ suffix }}{% elif default %}{{ default }}{% endif %}</td></tr>
+{%- endmacro -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	<style>.jf-print { font-size: 10px; } .jf-print .jf-items td, .jf-print .jf-items th { padding: 1.5px 4px; } .jf-print .jf-items { margin-top: 4px; }</style>
+	{{ jf.header(doc, letter_head, no_letterhead, _("RIGID LINE HOSE MANUFACTURING SPECIFICATION"), _("Format No."), "JF/TECH/III/002") }}
+
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 60%;">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Hose Size / Type") }}</td><td>{{ item.item_name or doc.item_name }}</td></tr>
+					<tr><td class="jf-label">{{ _("Job Order Name") }}</td><td>{{ npd.name if npd else "" }}</td></tr>
+					<tr><td class="jf-label">{{ _("Hose W.P. (bar)") }}</td><td>{{ doc.get_formatted("jf_working_pressure") if doc.jf_working_pressure else "" }}</td></tr>
+					<tr><td class="jf-label">{{ _("Customer") }}</td><td>{{ npd.customer_name if npd else "" }}</td></tr>
+				</table>
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Specification No.") }}</td><td>{{ item.jf_spec_no or "" }}</td></tr>
+					<tr><td class="jf-label">{{ _("Revision No.") }}</td><td>{{ doc.get("jf_spec_revision") or "01" }}</td></tr>
+					<tr><td class="jf-label">{{ _("Revision Date") }}</td><td>{{ frappe.utils.format_date(doc.modified) }}</td></tr>
+					<tr><td class="jf-label">{{ _("Ref. Std") }}</td><td>CUSTOMER SPEC/SAMPLE</td></tr>
+					<tr><td class="jf-label">{{ _("Product code") }}</td><td>{{ doc.item }}</td></tr>
+					<tr><td class="jf-label">MBR</td><td>{{ doc.get_formatted("jf_min_bend_radius") if doc.jf_min_bend_radius else "" }}</td></tr>
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<table class="jf-items">
+		<thead><tr><th style="width: 4%;">{{ _("Sl.No") }}</th><th>{{ _("Description") }}</th><th style="width: 9%;">{{ _("UOM") }}</th><th style="width: 36%;">{{ _("Specification") }}</th></tr></thead>
+		<tbody>
+			{{ step(1, _("Mandrel Selection & Preparation")) }}
+			{{ row(_("Mandrel OD *"), "mm", "jf_mandrel_od", suffix=_("  (tolerance: 1\" upto ±0.2, 2\" upto ±0.3, 4\" upto ±0.4, above 4\" ±0.5)")) }}
+			{{ row(_("Lubrication"), "", "jf_lubrication", default=_("As per the lubricant chart")) }}
+			{{ step(2, _("Inner Compound Application (spiral way)")) }}
+			{{ row(_("Inner compound code"), "", "jf_tube_compound") }}
+			{{ row(_("Calendered rubber sheet thickness & width"), "mm, mm", "jf_inner_sheet") }}
+			<tr><td></td><td colspan="3" class="jf-muted"><em>{{ _("After tube layer, dry wrap with nylon tape from middle to both ends") }}</em></td></tr>
+			{{ row(_("No. of rubber sheet layers"), "Nos", "jf_inner_layers") }}
+			{{ row(_("Overlap"), "%", "jf_inner_overlap") }}
+			{{ row(_("Final inner OD *"), "mm", "jf_inner_od") }}
+			{{ row(_("Total thickness of inner"), "mm", "jf_tube_thickness") }}
+			{{ step(3, _("Reinforcement Application (spiral way)")) }}
+			{{ row(_("Reinforcement"), "Type", "jf_reinforcement_type") }}
+			{{ row(_("Friction compound code"), "", "jf_friction_compound") }}
+			{{ row(_("Frictioned fabric thickness *"), "mm", "jf_fabric_thickness") }}
+			{{ row(_("No. of frictioned fabric layers / No. of ply"), "Nos", "jf_plies") }}
+			{{ row(_("Fabric application orientation *"), "Type", "jf_fabric_orientation", default=_("Bare fabric side bottom, no fabric joining")) }}
+			{{ row(_("Overlap"), "mm", "jf_ply_overlap", default="~2-3") }}
+			{{ row(_("Angle of ply application *"), "°", "jf_reinforcement_angle") }}
+			{% for n in range(1, 7) %}{% if doc.get("jf_ply_h" ~ n) %}{{ row(_("Ply") ~ " (H" ~ n ~ ")", "mm", "jf_ply_h" ~ n, prefix="H" ~ n ~ " = ", suffix=" , -0.0/+0.5") }}{% endif %}{% endfor %}
+			{{ row(_("Middle rubber layer thickness & overlap"), "mm, %", "jf_middle_rubber") }}
+			{{ row(_("Conductive wire thickness & number of yarn *"), "", "jf_conductive_wire") }}
+			{{ row(_("Body spiral wire thickness & pitch *"), "mm, mm", "jf_helix_wire") }}
+			{{ row(_("Final reinforcement OD *"), "mm", "jf_reinf_od") }}
+			{{ row(_("Total thickness of reinforcement"), "mm", "jf_reinf_thickness") }}
+			{{ step(4, _("Cover Compound Application (spiral way)")) }}
+			{{ row(_("Cover compound code"), "", "jf_cover_compound") }}
+			{{ row(_("Calendered rubber sheet thickness"), "mm", "jf_cover_sheet") }}
+			{{ row(_("No. of rubber sheet layers"), "Nos", "jf_cover_layers") }}
+			{{ row(_("Overlap"), "%", "jf_cover_overlap") }}
+			{{ row(_("Final cover OD *"), "mm", "jf_cover_od") }}
+			<tr><td></td><td colspan="3" class="jf-muted"><em>{{ _("Dry wrap after cover") }}</em></td></tr>
+			{{ row(_("Total thickness of cover"), "mm", "jf_cover_thickness") }}
+			{{ step(5, _("Label Application")) }}
+			{{ row(_("Heat transfer label"), "", "jf_ht_label") }}
+			{{ row(_("No. of code strip & its location"), "Nos", "jf_code_strips") }}
+			{{ step(6, _("Bandage / Tape Application")) }}
+			{{ row(_("Bandage / tape material"), "", "jf_bandage_material", default="Nylon") }}
+			{{ row(_("Tape width"), "mm", "jf_tape_width") }}
+			{{ row(_("Lubricant and water dilution ratio"), "", "jf_lubricant_dilution", default=_("Silicon emulsion, 1:14")) }}
+			{{ row(_("Overlap"), "%", "jf_bandage_overlap") }}
+			{{ step(7, _("Curing")) }}
+			{{ row(_("Curing time *"), "Minutes", "jf_cure_time") }}
+			{{ row(_("Steam pressure"), "Bar", "jf_cure_pressure") }}
+			{{ row(_("Curing temperature *"), "°C", "jf_cure_temp") }}
+			{{ step(8, _("Unwrapping & Mandrel Extraction")) }}
+			{{ row(_("Bandage removing"), "Hours", "jf_bandage_removal", default=_("Minimum after 4 hr")) }}
+			{{ row(_("Mandrel extraction / removal"), "Type", "jf_mandrel_extraction", default=_("Mechanical pulling of mandrel")) }}
+			{{ step(9, _("Hydrostatic Testing (as per ISO 1402)")) }}
+			{{ row(_("Working pressure"), "bar", "jf_working_pressure") }}
+			{{ row(_("Proof pressure"), "bar", "jf_test_pressure") }}
+			{{ row(_("Burst pressure, minimum"), "bar", "jf_burst_pressure") }}
+			{{ row(_("Change in length @ 18 bar"), "%", "jf_change_length") }}
+			{{ row(_("Change in OD @ 18 bar at centre"), "%", "jf_change_od") }}
+			{{ row(_("Twist @ 18 bar, maximum"), "°/m", "jf_twist") }}
+			{{ step(10, _("Visual Inspection")) }}
+			{{ row(_("Hose length to be coiled"), "m", "jf_coil_length", default=_("As per requirement")) }}
+			{{ row(_("ID * (ISO 1307:2006E)"), "mm", "jf_inner_diameter") }}
+			{{ row(_("OD *"), "mm", "jf_outer_diameter") }}
+			{{ row(_("Wall thickness *"), "mm", "jf_wall_thickness") }}
+			{{ row(_("Concentricity"), "mm", "jf_concentricity") }}
+			{{ row(_("Flexibility @ MBR"), "T/D (min)", "jf_flexibility") }}
+			{{ row(_("Weight / mtr"), "kg", "jf_weight_per_metre") }}
+			{{ step(11, _("Packaging")) }}
+			{{ row(_("Colour code of packaging"), "", "jf_pack_colour", default=_("As per chart (PS 01)")) }}
+			{{ row(_("Label sticker"), "", "jf_label_sticker", default=_("QR code, Branding, Hose Description, Serial No, Batch No, Year & Month")) }}
+		</tbody>
+	</table>
+
+	<table class="jf-box" style="margin-top: 8px;"><tr>
+		<td style="width: 60%;">
+			<div><strong>{{ _("Distribution") }}:</strong> MFG, TECH, QA/QC</div>
+			<div><strong>{{ _("Reason for revision") }}:</strong> {{ doc.get("jf_spec_reason") or _("Specification in new format") }}</div>
+			<div class="jf-muted">* {{ _("Parameters are CTQ (Critical to Quality)") }}</div>
+		</td>
+		<td>
+			<div><strong>{{ _("Prepared by") }}:</strong> {{ prepared }}</div>
+			<div><strong>{{ _("Reviewed by") }}:</strong> {{ reviewed }}</div>
+			<div><strong>{{ _("Approved by") }}:</strong> {{ approved }}</div>
+		</td>
+	</tr></table>
+</div>

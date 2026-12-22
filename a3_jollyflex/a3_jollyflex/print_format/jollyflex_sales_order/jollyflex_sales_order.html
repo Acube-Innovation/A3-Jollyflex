@@ -3,6 +3,8 @@
 {%- set is_proforma = doc.get("proforma_no") -%}
 {%- set hide_qty = doc.get("hide_item_qty") -%}
 {%- set ship_country = frappe.db.get_value("Address", doc.shipping_address_name, "country") if doc.shipping_address_name else None -%}
+{%- set extra = not is_proforma and not hide_qty -%}
+{% if not is_proforma %}<style>@page { size: A4 landscape; }</style>{% endif %}
 <div class="jf-print">
 	{{ jf.style() }}
 	{{ jf.header(doc, letter_head, no_letterhead,
@@ -10,80 +12,94 @@
 		_("No."), doc.proforma_no if is_proforma else doc.name,
 		(_("Against Sales Order") ~ " " ~ doc.name) if is_proforma else None) }}
 
+	{% if is_proforma %}<div class="jf-box" style="background: #1f3864; color: #fff; font-weight: 700; margin-bottom: 8px;">{{ _("Total amount to be paid") }}: {{ doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") }}</div>{% endif %}
 	<table>
 		<tr>
-			<td class="jf-box" style="width: 36%;">
+			<td class="jf-box" style="width: {{ 28 if is_proforma else 36 }}%;">
 				<div class="jf-label">{{ _("Bill To") }}</div>
 				<strong>{{ doc.customer_name }}</strong>
 				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
 				{% if doc.tax_id %}<div><span class="jf-label">{{ _("GSTIN") }}</span> {{ doc.tax_id }}</div>{% endif %}
 			</td>
-			<td class="jf-box" style="width: 32%;">
-				<div class="jf-label">{{ _("Delivery To") }}</div>
-				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
+			<td class="jf-box" style="width: {{ 28 if is_proforma else 32 }}%;">
+				<div class="jf-label">{{ _("Ship To") if is_proforma else _("Delivery To") }}</div>
+				{% if doc.shipping_address %}{{ doc.shipping_address }}{% elif is_proforma %}<strong>{{ doc.customer_name }}</strong>{{ doc.address_display or "" }}{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
 			</td>
 			<td class="jf-box">
 				<table class="jf-meta">
 					<tr><td class="jf-label">{{ _("Date") }}</td><td>{{ frappe.utils.formatdate(doc.proforma_date) if is_proforma else doc.get_formatted("transaction_date") }}</td></tr>
-					{% if doc.customer_group %}<tr><td class="jf-label">{{ _("Sales type") }}</td><td>{{ doc.customer_group }}</td></tr>{% endif %}
-					{% if doc.po_no %}<tr><td class="jf-label">{{ _("PO No.") }}</td><td>{{ doc.po_no }}</td></tr>{% endif %}
-					{% if doc.po_date %}<tr><td class="jf-label">{{ _("PO Date") }}</td><td>{{ doc.get_formatted("po_date") }}</td></tr>{% endif %}
+					{% if is_proforma or doc.get("jf_sales_type") or doc.customer_group %}<tr><td class="jf-label">{{ _("Sale type") if is_proforma else _("Sales type") }}</td><td>{{ doc.get("jf_sales_type") or doc.customer_group or "" }}</td></tr>{% endif %}
+					{% if is_proforma or doc.po_no %}<tr><td class="jf-label">{{ _("P.O No.") if is_proforma else _("PO No.") }}</td><td>{{ doc.po_no or "" }}</td></tr>{% endif %}
+					{% if is_proforma or doc.po_date %}<tr><td class="jf-label">{{ _("P.O Date") if is_proforma else _("PO Date") }}</td><td>{{ doc.get_formatted("po_date") if doc.po_date else "" }}</td></tr>{% endif %}
 					{% if doc.delivery_date %}<tr><td class="jf-label">{{ _("Delivery") }}</td><td>{{ doc.get_formatted("delivery_date") }}</td></tr>{% endif %}
 					{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery terms") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
-					{% if ship_country and doc.customer_group == "Export" %}<tr><td class="jf-label">{{ _("Final destination") }}</td><td>{{ ship_country }}</td></tr>{% endif %}
+					{% if is_proforma or (ship_country and (doc.get("jf_sales_type") or doc.customer_group) == "Export") %}<tr><td class="jf-label" style="white-space: normal;">{{ _("Country of final destination") if is_proforma else _("Final destination") }}</td><td>{{ ship_country or "" }}</td></tr>{% endif %}
+					{% if not is_proforma %}
+					{% if doc.get("jf_rate_type") %}<tr><td class="jf-label">{{ _("Type of rate") }}</td><td>{{ doc.jf_rate_type }}</td></tr>{% endif %}
+					{% if doc.get("jf_transporter") %}<tr><td class="jf-label">{{ _("Transporter") }}</td><td>{{ doc.jf_transporter }}{% if doc.get("jf_transporter_id") %} · {{ _("ID") }} {{ doc.jf_transporter_id }}{% endif %}</td></tr>{% endif %}
+					<tr><td class="jf-label">{{ _("Prepared name") }}</td><td>{{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}</td></tr>
+					{% endif %}
 					{% set rates = doc.taxes | selectattr("rate") | map(attribute="rate") | list %}
-					{% if rates %}<tr><td class="jf-label">{{ _("Tax %") }}</td><td>{{ rates | sum | round(2) }}%</td></tr>{% endif %}
+					{% if rates or is_proforma %}<tr><td class="jf-label">{{ _("Tax %") }}</td><td>{{ (rates | sum | round(2) ~ "%") if rates else "" }}</td></tr>{% endif %}
 				</table>
 			</td>
 		</tr>
 	</table>
 
-	{% set colspan = 3 if hide_qty else 5 %}
+	{% set colspan = 3 if hide_qty else (8 if extra else (4 if is_proforma else 5)) %}
 	<table class="jf-items">
 		<thead>
 			<tr>
 				<th style="width: 5%;" class="text-center">{{ _("Sl.") }}</th>
 				<th>{{ _("Description") }}</th>
+				{% if extra %}<th style="width: 11%;">{{ _("PO Item Name") }}</th><th style="width: 8%;">{{ _("Batch") }}</th>{% endif %}
 				{% if not hide_qty %}
-				<th style="width: 9%;" class="text-center">{{ _("MTR / NOS") }}</th>
+				{% if not is_proforma %}<th style="width: 9%;" class="text-center">{{ _("MTR / NOS") }}</th>{% endif %}
 				<th style="width: 13%;" class="text-right">{{ _("Qty") }}</th>
-				<th style="width: 13%;" class="text-right">{{ _("Rate") }}</th>
+				<th style="width: 13%;" class="text-right">{{ _("List Price") if is_proforma else _("Rate") }}</th>
 				{% endif %}
 				<th style="width: 17%;" class="text-right">{{ _("Amount") }}</th>
+				{% if extra %}<th style="width: 12%;">{{ _("Remarks") }}</th>{% endif %}
 			</tr>
 		</thead>
 		<tbody>
 			{% set ns = namespace(sl=0) %}
-			{% for group in group_by_family(doc.items) %}
-			<tr class="jf-family"><td colspan="{{ colspan + 1 }}">{{ group.family }}</td></tr>
+			{# The client's proforma lists the lines flat, with no family headings or subtotals. #}
+			{% for group in ([{"family": "", "rows": doc.items}] if is_proforma else group_by_family(doc.items)) %}
+			{% if not is_proforma %}<tr class="jf-family"><td colspan="{{ colspan + 1 }}">{{ group.family }}</td></tr>{% endif %}
 			{% for row in group.rows %}
 			{% set ns.sl = ns.sl + 1 %}
 			<tr>
 				<td class="text-center">{{ ns.sl }}</td>
 				<td>{{ jf.item_cell(row) }}</td>
+				{% if extra %}<td>{{ row.customer_item_code or "" }}</td><td>{{ row.get("jf_batch") or "" }}</td>{% endif %}
 				{% if not hide_qty %}
-				<td class="text-center">{{ row.uom }}</td>
+				{% if not is_proforma %}<td class="text-center">{{ row.uom }}</td>{% endif %}
 				<td class="text-right">{{ jf.qty_cell(row) }}</td>
 				<td class="text-right">{{ row.get_formatted("rate", doc) }}</td>
 				{% endif %}
 				<td class="text-right">{{ row.get_formatted("amount", doc) }}</td>
+				{% if extra %}<td>{{ row.additional_notes or "" }}</td>{% endif %}
 			</tr>
 			{% endfor %}
-			<tr class="jf-subtotal">
+			{% if not is_proforma %}<tr class="jf-subtotal">
 				<td></td>
 				<td>{{ _("Total") }} – {{ group.family }}</td>
+				{% if extra %}<td></td><td></td>{% endif %}
 				{% if not hide_qty %}
 				<td></td>
 				<td class="text-right">{{ jf.qty_by_uom(group.qty_by_uom) }}</td>
 				<td></td>
 				{% endif %}
 				<td class="text-right">{{ frappe.utils.fmt_money(group.amount, currency=doc.currency) }}</td>
-			</tr>
+				{% if extra %}<td></td>{% endif %}
+			</tr>{% endif %}
 			{% endfor %}
 		</tbody>
 	</table>
 
 	{{ jf.taxes_and_totals(doc, _("Total amount to be paid") if is_proforma else None) }}
+	{% if not is_proforma and doc.get("jf_freight_pct") %}<div class="jf-section"><span class="jf-label">{{ _("Freight charge collected (%)") }}</span> {{ doc.jf_freight_pct }}%</div>{% endif %}
 
 	{% if doc.payment_schedule and doc.payment_schedule | length > 1 %}
 	<div class="jf-section">
@@ -97,8 +113,9 @@
 	{% if is_proforma or doc.payment_terms_template or doc.incoterm %}
 	<div class="jf-section">
 		<table class="jf-meta">
-			{% if doc.payment_terms_template %}<tr><td class="jf-label" style="width: 22%;">{{ _("Payment Terms") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
-			{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery Terms") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
+			{% if is_proforma or doc.payment_terms_template %}<tr><td class="jf-label" style="width: 22%;">{{ _("Payment Terms") }}</td><td>{{ doc.payment_terms_template or "" }}</td></tr>{% endif %}
+			{% if is_proforma or doc.incoterm %}<tr><td class="jf-label">{{ _("Delivery Terms") }}</td><td>{{ doc.incoterm or "" }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
+			{% if is_proforma %}<tr><td class="jf-label">{{ _("Remarks") }}</td><td>{{ doc.get("remarks") or "" }}</td></tr>{% endif %}
 		</table>
 	</div>
 	{% endif %}
@@ -123,6 +140,7 @@
 		</table>
 	</div>
 	{% endif %}
+	{% if co.jf_gst_jurisdiction %}<div class="jf-section jf-muted">{{ co.jf_gst_jurisdiction }}</div>{% endif %}
 	<div class="jf-section jf-muted"><strong>{{ _("Declaration") }}:</strong> {{ _("We declare that this invoice shows the actual price of goods described and all particulars are true and correct.") }}</div>
 	{% endif %}
 

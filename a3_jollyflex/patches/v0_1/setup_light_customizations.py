@@ -9,6 +9,7 @@ DEFAULT_PRINT_FORMATS = {
 	"Quotation": "Jollyflex Quotation",
 	"Sales Order": "Jollyflex Sales Order",
 	"Delivery Note": "Jollyflex Delivery Note",
+	"Sales Invoice": "Jollyflex Tax Invoice",
 }
 
 

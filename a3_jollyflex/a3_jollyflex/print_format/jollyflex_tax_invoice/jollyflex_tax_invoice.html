@@ -1,0 +1,98 @@
+{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Client's Tally "Tax Invoice" layout. IRN / QR / e-Way Bill are not here: no GST e-invoicing app is installed. -#}
+{%- set co = company_header(doc.company) -%}
+{%- set first_dn = (doc.items | selectattr("delivery_note") | map(attribute="delivery_note") | first) or "" -%}
+{%- set dn = frappe.db.get_value("Delivery Note", first_dn, ["transporter_name", "vehicle_no", "lr_no"], as_dict=True) if first_dn else None -%}
+{%- set ship_city = frappe.db.get_value("Address", doc.shipping_address_name, "city") if doc.shipping_address_name else None -%}
+{%- set bill_state = frappe.db.get_value("Address", doc.customer_address, "state") if doc.customer_address else None -%}
+{%- set ship_state = frappe.db.get_value("Address", doc.shipping_address_name, "state") if doc.shipping_address_name else None -%}
+<div class="jf-print">
+	{{ jf.style() }}
+	{{ jf.header(doc, letter_head, no_letterhead, _("TAX INVOICE"), _("Invoice No."), doc.name, _("Return / Credit Note") if doc.is_return else None) }}
+
+	<table>
+		<tr>
+			<td class="jf-box" style="width: 36%;">
+				<div class="jf-label">{{ _("Buyer (Bill to)") }}</div>
+				<strong>{{ doc.customer_name }}</strong>
+				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
+				{% if doc.tax_id %}<div><span class="jf-label">{{ _("GSTIN/UIN") }}</span> {{ doc.tax_id }}</div>{% endif %}
+				{% if bill_state %}<div><span class="jf-label">{{ _("State") }}</span> {{ bill_state }}</div>{% endif %}
+			</td>
+			<td class="jf-box" style="width: 30%;">
+				<div class="jf-label">{{ _("Consignee (Ship to)") }}</div>
+				{% if doc.shipping_address %}{{ doc.shipping_address }}{% if ship_state %}<div><span class="jf-label">{{ _("State") }}</span> {{ ship_state }}</div>{% endif %}
+				{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
+			</td>
+			<td class="jf-box">
+				<table class="jf-meta">
+					<tr><td class="jf-label">{{ _("Dated") }}</td><td>{{ doc.get_formatted("posting_date") }}</td></tr>
+					{% if first_dn %}<tr><td class="jf-label">{{ _("Delivery Note") }}</td><td>{{ first_dn }}</td></tr>{% endif %}
+					{% if doc.payment_terms_template %}<tr><td class="jf-label">{{ _("Terms of payment") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
+					{% if doc.due_date %}<tr><td class="jf-label">{{ _("Due date") }}</td><td>{{ doc.get_formatted("due_date") }}</td></tr>{% endif %}
+					{% if doc.po_no %}<tr><td class="jf-label">{{ _("Buyer's order no.") }}</td><td>{{ doc.po_no }}{% if doc.po_date %} · {{ doc.get_formatted("po_date") }}{% endif %}</td></tr>{% endif %}
+					{% if dn and (dn.transporter_name or dn.vehicle_no) %}<tr><td class="jf-label">{{ _("Dispatched through") }}</td><td>{{ dn.transporter_name or "" }}{% if dn.vehicle_no %} · {{ dn.vehicle_no }}{% endif %}</td></tr>{% endif %}
+					{% if dn and dn.lr_no %}<tr><td class="jf-label">{{ _("LR / Docket") }}</td><td>{{ dn.lr_no }}</td></tr>{% endif %}
+					{% if ship_city %}<tr><td class="jf-label">{{ _("Destination") }}</td><td>{{ ship_city }}</td></tr>{% endif %}
+					{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Terms of delivery") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<table class="jf-items">
+		<thead>
+			<tr>
+				<th style="width: 4%;" class="text-center">{{ _("Sl.") }}</th>
+				<th>{{ _("Description of Goods") }}</th>
+				<th style="width: 11%;">{{ _("HSN/SAC") }}</th>
+				<th style="width: 13%;" class="text-right">{{ _("Quantity") }}</th>
+				<th style="width: 12%;" class="text-right">{{ _("Rate") }}</th>
+				<th style="width: 6%;" class="text-center">{{ _("per") }}</th>
+				<th style="width: 15%;" class="text-right">{{ _("Amount") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for row in doc.items %}
+			<tr>
+				<td class="text-center">{{ loop.index }}</td>
+				<td>{{ jf.item_cell(row) }}</td>
+				<td>{{ frappe.db.get_value("Item", row.item_code, "customs_tariff_number") or "" }}</td>
+				<td class="text-right"><strong>{{ frappe.utils.fmt_money(row.qty, precision=(0 if row.qty == (row.qty | int) else 2)) }} {{ row.uom }}</strong></td>
+				<td class="text-right">{{ row.get_formatted("rate", doc) }}</td>
+				<td class="text-center">{{ row.uom }}</td>
+				<td class="text-right"><strong>{{ row.get_formatted("amount", doc) }}</strong></td>
+			</tr>
+			{% endfor %}
+			<tr class="jf-subtotal">
+				<td></td><td class="text-right">{{ _("Total") }}</td><td></td>
+				<td class="text-right">{{ jf.qty_by_uom(total_qty_by_uom(doc.items)) }}</td><td></td><td></td>
+				<td class="text-right">{{ doc.get_formatted("net_total") }}</td>
+			</tr>
+		</tbody>
+	</table>
+
+	{{ jf.taxes_and_totals(doc) }}
+
+	<table style="margin-top: 12px;"><tr>
+		<td class="jf-box" style="width: 50%;">
+			<div class="jf-label">{{ _("Company's Bank Details") }}</div>
+			{% if co.bank %}
+			<table class="jf-meta">
+				<tr><td class="jf-label">{{ _("Bank") }}</td><td>{{ co.bank.bank }}</td></tr>
+				<tr><td class="jf-label">{{ _("A/C No.") }}</td><td>{{ co.bank.bank_account_no }}</td></tr>
+				{% if co.bank.branch_code %}<tr><td class="jf-label">IFSC</td><td>{{ co.bank.branch_code }}</td></tr>{% endif %}
+			</table>
+			{% else %}<span class="jf-muted">{{ _("Set the company's default bank account.") }}</span>{% endif %}
+			{% if co.tax_id and co.tax_id | length >= 12 %}<div><span class="jf-label">{{ _("Company's PAN") }}</span> {{ co.tax_id[2:12] }}</div>{% endif %}
+		</td>
+		<td class="jf-box">
+			<div class="jf-label">{{ _("Declaration") }}</div>
+			{{ _("We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.") }}
+		</td>
+	</tr></table>
+
+	{% if doc.remarks and doc.remarks != "No Remarks" %}<div class="jf-section"><div class="jf-section-title">{{ _("Remarks") }}</div>{{ doc.remarks }}</div>{% endif %}
+	{{ jf.signature(doc) }}
+	<div class="text-center jf-muted" style="margin-top: 8px;">{{ _("This is a Computer Generated Invoice") }}</div>
+</div>
