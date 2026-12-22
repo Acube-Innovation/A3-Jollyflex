@@ -26,6 +26,7 @@
 	.tx .code { margin-left: 8px; font-style: italic; font-size: 8.5pt; }
 </style>
 <div class="tx">
+	{% if letter_head and not no_letterhead %}<div style="margin-bottom: 4px;">{{ letter_head }}</div>{% endif %}
 	<table><tr>
 		<td style="text-align: center; font-size: 12pt; font-weight: 700; width: 70%;">{{ _("Tax Invoice") }}</td>
 		<td style="text-align: right; font-weight: 700;">{% if irn %}{{ _("e-Invoice") }}{% endif %}</td>
