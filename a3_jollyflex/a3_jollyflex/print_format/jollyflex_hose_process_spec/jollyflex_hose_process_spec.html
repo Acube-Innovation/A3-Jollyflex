@@ -1,44 +1,59 @@
 {%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
-{#- Client's rigid-line hose manufacturing specification, Format No. JF/TECH/III/002: 11 process steps with UOM and specification. -#}
+{#- Client's rigid-line hose manufacturing specification, Format No. JF/TECH/III/002, in the sheet's look: grey title block, yellow step bars, black grid, two portrait pages (steps 1-4, then 5-11). -#}
 {%- set item = frappe.db.get_value("Item", doc.item, ["item_name", "jf_spec_no"], as_dict=True) or {} -%}
 {%- set npd = frappe.db.get_value("NPD", doc.get("jf_npd"), ["name", "customer_name"], as_dict=True) if doc.get("jf_npd") else None -%}
 {#- shortcut: sign-off names are the client's sheet, change them here when the people change. -#}
 {%- set prepared = "Rahul AM" -%}{%- set reviewed = "Anil CS" -%}{%- set approved = "Asim Pakhira" -%}
-{%- macro step(no, title) -%}<tr class="jf-family"><td class="text-center">{{ no }}</td><td colspan="3">{{ title }}</td></tr>{%- endmacro -%}
+{%- macro step(no, title) -%}<tr class="step"><td class="c">{{ no }}</td><td colspan="3">{{ title }}</td></tr>{%- endmacro -%}
 {%- macro row(label, uom, field, default="", suffix="", prefix="") -%}
 {%- set v = doc.get(field) if field else None -%}
-<tr><td></td><td>{{ label }}</td><td>{{ uom }}</td><td>{% if v not in (None, "", 0) %}{{ prefix }}{{ doc.get_formatted(field) }}{{ suffix }}{% elif default %}{{ default }}{% endif %}</td></tr>
+<tr class="{{ 'ctq' if '*' in label }} {{ 'red' if '18 bar' in label }}"><td></td><td>{{ label }}</td><td class="c">{{ uom }}</td><td class="c">{% if v not in (None, "", 0) %}{{ prefix }}{{ doc.get_formatted(field) }}{{ suffix }}{% elif default %}{{ default }}{% endif %}</td></tr>
 {%- endmacro -%}
-<div class="jf-print">
-	{{ jf.style() }}
-	<style>.jf-print { font-size: 10px; } .jf-print .jf-items td, .jf-print .jf-items th { padding: 1.5px 4px; } .jf-print .jf-items { margin-top: 4px; }</style>
-	{{ jf.header(doc, letter_head, no_letterhead, _("RIGID LINE HOSE MANUFACTURING SPECIFICATION"), _("Format No."), "JF/TECH/III/002") }}
-
-	<table>
-		<tr>
-			<td class="jf-box" style="width: 60%;">
-				<table class="jf-meta">
-					<tr><td class="jf-label">{{ _("Hose Size / Type") }}</td><td>{{ item.item_name or doc.item_name }}</td></tr>
-					<tr><td class="jf-label">{{ _("Job Order Name") }}</td><td>{{ npd.name if npd else "" }}</td></tr>
-					<tr><td class="jf-label">{{ _("Hose W.P. (bar)") }}</td><td>{{ doc.get_formatted("jf_working_pressure") if doc.jf_working_pressure else "" }}</td></tr>
-					<tr><td class="jf-label">{{ _("Customer") }}</td><td>{{ npd.customer_name if npd else "" }}</td></tr>
-				</table>
-			</td>
-			<td class="jf-box">
-				<table class="jf-meta">
-					<tr><td class="jf-label">{{ _("Specification No.") }}</td><td>{{ item.jf_spec_no or "" }}</td></tr>
-					<tr><td class="jf-label">{{ _("Revision No.") }}</td><td>{{ doc.get("jf_spec_revision") or "01" }}</td></tr>
-					<tr><td class="jf-label">{{ _("Revision Date") }}</td><td>{{ frappe.utils.format_date(doc.modified) }}</td></tr>
-					<tr><td class="jf-label">{{ _("Ref. Std") }}</td><td>CUSTOMER SPEC/SAMPLE</td></tr>
-					<tr><td class="jf-label">{{ _("Product code") }}</td><td>{{ doc.item }}</td></tr>
-					<tr><td class="jf-label">MBR</td><td>{{ doc.get_formatted("jf_min_bend_radius") if doc.jf_min_bend_radius else "" }}</td></tr>
-				</table>
-			</td>
-		</tr>
-	</table>
-
+{%- macro head(pg) -%}
+<table class="hd">
+	<tr><td rowspan="5" class="logo">{% if letter_head and not no_letterhead %}{{ letter_head }}{% else %}<strong>{{ doc.company }}</strong>{% endif %}</td>
+	<td rowspan="5" class="ttl">{{ _("RIGID LINE HOSE") }}<br>{{ _("MANUFACTURING") }}<br>{{ _("SPECIFICATION") }}</td>
+	<td class="g"><b>{{ _("Format No") }}: JF/TECH/III/002</b></td></tr>
+	<tr><td class="g"><b>{{ _("Specification No") }}: {{ item.jf_spec_no or "RH-" }}</b></td></tr>
+	<tr><td class="g"><b>{{ _("Revision No") }} : {{ doc.get("jf_spec_revision") or "01" }}</b></td></tr>
+	<tr><td class="g"><b>{{ _("Revision Date") }} : {{ frappe.utils.format_date(doc.modified, "dd/MM/yyyy") }}</b></td></tr>
+	<tr><td class="g"><b>{{ _("Page no.") }} : 0{{ pg }} {{ _("of") }} 02</b></td></tr>
+</table>
+<table class="info" style="margin-top: 6px;">
+	<tr><td class="k">{{ _("Hose Size / Type") }} :</td><td>{{ item.item_name or doc.item_name }}</td><td class="k2"><b>{{ _("Ref.Std") }} : CUSTOMER SPEC/SAMPLE</b></td></tr>
+	<tr><td class="k">{{ _("Job Order Name") }} :</td><td>{{ npd.name if npd else "" }}</td><td class="k2"><b>{{ _("Product code") }}: {{ doc.item }}</b></td></tr>
+	<tr><td class="k">{{ _("Hose W.P.") }}:</td><td>{{ doc.get_formatted("jf_working_pressure") if doc.jf_working_pressure else "" }}</td><td class="k2"><b>MBR: {{ doc.get_formatted("jf_min_bend_radius") if doc.jf_min_bend_radius else "" }}</b></td></tr>
+	<tr><td class="k">{{ _("Customer") }}:</td><td>{{ npd.customer_name if npd else "" }}</td><td class="k2"></td></tr>
+</table>
+{%- endmacro -%}
+{%- macro foot() -%}
+<table class="ft"><tr>
+	<td style="width: 50%;"><b>{{ _("Distribution") }}: MFG , TECH , QA/QC</b><br>{{ _("Reason for revision") }}: {{ doc.get("jf_spec_reason") or _("Specification in new format") }}<br><b>*{{ _("Parameters are CTQ (Critical to Quality)") }}</b></td>
+	<td><b>{{ _("Prepared by") }}: {{ prepared }}</b><br><b>{{ _("Reviewed by") }}: {{ reviewed }}</b><br><b>{{ _("Approved by") }}: {{ approved }}</b></td>
+</tr></table>
+{%- endmacro -%}
+<style>
+	@page { size: A4 portrait; }
+	.hs { font-family: Calibri, Carlito, Arial, sans-serif; font-size: 8.5pt; color: #000; line-height: 1.15; }
+	.hs table { width: 100%; border-collapse: collapse; }
+	.hs td, .hs th { padding: 1.5px 4px; border: 1px solid #000; vertical-align: middle; }
+	.hs .c { text-align: center; }
+	.hs .hd .g { background: #d9d9d9; font-size: 8pt; }
+	.hs .hd .logo { width: 17%; background: #fff; text-align: center; } .hs .hd .logo img { max-height: 50px; width: auto; }
+	.hs .hd .ttl { background: #d9d9d9; font-size: 12pt; font-weight: 700; text-align: left; padding-left: 14px; width: 43%; }
+	.hs .info td { padding: 1px 4px; } .hs .info .k { width: 17%; font-weight: 700; } .hs .info td:nth-child(2) { width: 33%; } .hs .info .k2 { width: 50%; }
+	.hs .jf-items { margin-top: 6px; }
+	.hs .jf-items th { background: #fff; color: #000; font-weight: 700; text-align: center; }
+	.hs tr.step td { background: #ffff00; font-weight: 700; } .hs tr.step td.c { font-size: 10pt; }
+	.hs tr.ctq td:nth-child(2) { font-weight: 700; }
+	.hs td.note { text-align: center; color: #c00000; font-weight: 700; padding: 1px; }
+	.hs tr.red td { color: #c00000; }
+	.hs .ft { margin-top: 8px; } .hs .ft td { padding: 1px 4px; font-size: 8pt; }
+</style>
+<div class="hs">
+	{{ head(1) }}
 	<table class="jf-items">
-		<thead><tr><th style="width: 4%;">{{ _("Sl.No") }}</th><th>{{ _("Description") }}</th><th style="width: 9%;">{{ _("UOM") }}</th><th style="width: 36%;">{{ _("Specification") }}</th></tr></thead>
+		<thead><tr><th style="width: 5%;">{{ _("Sl.No") }}</th><th>{{ _("Description") }}</th><th style="width: 11%;">{{ _("UOM") }}</th><th style="width: 36%;">{{ _("Specification") }}</th></tr></thead>
 		<tbody>
 			{{ step(1, _("Mandrel Selection & Preparation")) }}
 			{{ row(_("Mandrel OD *"), "mm", "jf_mandrel_od", suffix=_("  (tolerance: 1\" upto ±0.2, 2\" upto ±0.3, 4\" upto ±0.4, above 4\" ±0.5)")) }}
@@ -46,7 +61,7 @@
 			{{ step(2, _("Inner Compound Application (spiral way)")) }}
 			{{ row(_("Inner compound code"), "", "jf_tube_compound") }}
 			{{ row(_("Calendered rubber sheet thickness & width"), "mm, mm", "jf_inner_sheet") }}
-			<tr><td></td><td colspan="3" class="jf-muted"><em>{{ _("After tube layer, dry wrap with nylon tape from middle to both ends") }}</em></td></tr>
+			<tr><td colspan="4" class="note"><em>{{ _("After tube layer, dry wrap with nylon tape from middle to both ends") }}</em></td></tr>
 			{{ row(_("No. of rubber sheet layers"), "Nos", "jf_inner_layers") }}
 			{{ row(_("Overlap"), "%", "jf_inner_overlap") }}
 			{{ row(_("Final inner OD *"), "mm", "jf_inner_od") }}
@@ -59,7 +74,7 @@
 			{{ row(_("Fabric application orientation *"), "Type", "jf_fabric_orientation", default=_("Bare fabric side bottom, no fabric joining")) }}
 			{{ row(_("Overlap"), "mm", "jf_ply_overlap", default="~2-3") }}
 			{{ row(_("Angle of ply application *"), "°", "jf_reinforcement_angle") }}
-			{% for n in range(1, 7) %}{% if doc.get("jf_ply_h" ~ n) %}{{ row(_("Ply") ~ " (H" ~ n ~ ")", "mm", "jf_ply_h" ~ n, prefix="H" ~ n ~ " = ", suffix=" , -0.0/+0.5") }}{% endif %}{% endfor %}
+			{% for n in range(1, 7) %}{{ row(_("Ply") ~ " (H" ~ n ~ ")", "mm", "jf_ply_h" ~ n, default="H" ~ n ~ " = , -0.0/+0.5", prefix="H" ~ n ~ " = ", suffix=" , -0.0/+0.5") }}{% endfor %}
 			{{ row(_("Middle rubber layer thickness & overlap"), "mm, %", "jf_middle_rubber") }}
 			{{ row(_("Conductive wire thickness & number of yarn *"), "", "jf_conductive_wire") }}
 			{{ row(_("Body spiral wire thickness & pitch *"), "mm, mm", "jf_helix_wire") }}
@@ -71,8 +86,9 @@
 			{{ row(_("No. of rubber sheet layers"), "Nos", "jf_cover_layers") }}
 			{{ row(_("Overlap"), "%", "jf_cover_overlap") }}
 			{{ row(_("Final cover OD *"), "mm", "jf_cover_od") }}
-			<tr><td></td><td colspan="3" class="jf-muted"><em>{{ _("Dry wrap after cover") }}</em></td></tr>
+			<tr><td colspan="4" class="note"><em>{{ _("Dry wrap after cover") }}</em></td></tr>
 			{{ row(_("Total thickness of cover"), "mm", "jf_cover_thickness") }}
+			</tbody></table>{{ foot() }}<div style="page-break-before: always;"></div>{{ head(2) }}<table class="jf-items"><tbody>
 			{{ step(5, _("Label Application")) }}
 			{{ row(_("Heat transfer label"), "", "jf_ht_label") }}
 			{{ row(_("No. of code strip & its location"), "Nos", "jf_code_strips") }}
@@ -108,17 +124,5 @@
 			{{ row(_("Label sticker"), "", "jf_label_sticker", default=_("QR code, Branding, Hose Description, Serial No, Batch No, Year & Month")) }}
 		</tbody>
 	</table>
-
-	<table class="jf-box" style="margin-top: 8px;"><tr>
-		<td style="width: 60%;">
-			<div><strong>{{ _("Distribution") }}:</strong> MFG, TECH, QA/QC</div>
-			<div><strong>{{ _("Reason for revision") }}:</strong> {{ doc.get("jf_spec_reason") or _("Specification in new format") }}</div>
-			<div class="jf-muted">* {{ _("Parameters are CTQ (Critical to Quality)") }}</div>
-		</td>
-		<td>
-			<div><strong>{{ _("Prepared by") }}:</strong> {{ prepared }}</div>
-			<div><strong>{{ _("Reviewed by") }}:</strong> {{ reviewed }}</div>
-			<div><strong>{{ _("Approved by") }}:</strong> {{ approved }}</div>
-		</td>
-	</tr></table>
+	{{ foot() }}
 </div>

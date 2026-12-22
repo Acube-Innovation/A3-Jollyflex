@@ -1,98 +1,197 @@
-{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
-{#- Client's Tally "Tax Invoice" layout. IRN / QR / e-Way Bill are not here: no GST e-invoicing app is installed. -#}
+{#- Tax Invoice in the client's Tally layout: black bordered grid, seller / consignee / buyer on the left, invoice particulars on the right. -#}
 {%- set co = company_header(doc.company) -%}
+{%- set F = "#,##,###.##" -%}
+{%- macro m(x) -%}{{ frappe.utils.fmt_money(x, precision=2, format=F) }}{%- endmacro -%}
+{%- macro words(x) -%}{{ x | replace("INR ", "Indian Rupees ") | replace(" only.", " Only") | replace(" only", " Only") }}{%- endmacro -%}
 {%- set first_dn = (doc.items | selectattr("delivery_note") | map(attribute="delivery_note") | first) or "" -%}
-{%- set dn = frappe.db.get_value("Delivery Note", first_dn, ["transporter_name", "vehicle_no", "lr_no"], as_dict=True) if first_dn else None -%}
-{%- set ship_city = frappe.db.get_value("Address", doc.shipping_address_name, "city") if doc.shipping_address_name else None -%}
-{%- set bill_state = frappe.db.get_value("Address", doc.customer_address, "state") if doc.customer_address else None -%}
-{%- set ship_state = frappe.db.get_value("Address", doc.shipping_address_name, "state") if doc.shipping_address_name else None -%}
-<div class="jf-print">
-	{{ jf.style() }}
-	{{ jf.header(doc, letter_head, no_letterhead, _("TAX INVOICE"), _("Invoice No."), doc.name, _("Return / Credit Note") if doc.is_return else None) }}
+{%- set dn = frappe.db.get_value("Delivery Note", first_dn, ["transporter_name", "vehicle_no", "lr_no", "posting_date", "jf_transporter_id"], as_dict=True) if first_dn else None -%}
+{%- set addr_gstin = frappe.get_meta("Address").has_field("gstin") -%}
+{%- set bill = frappe.db.get_value("Address", doc.customer_address, ["state"], as_dict=True) if doc.customer_address else None -%}
+{%- set ship = frappe.db.get_value("Address", doc.shipping_address_name, ["state", "city"] + (["gstin"] if addr_gstin else []), as_dict=True) if doc.shipping_address_name else None -%}
+{%- set bill_gstin = doc.tax_id or "" -%}
+{%- set ship_gstin = (ship.gstin if (ship and addr_gstin) else "") or bill_gstin -%}
+{%- set co_state = frappe.db.get_value("Address", frappe.db.get_value("Dynamic Link", {"link_doctype": "Company", "link_name": doc.company, "parenttype": "Address"}, "parent"), "state") -%}
+{%- set irn = doc.get("jf_irn") -%}
+<style>
+	.tx { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #000; line-height: 1.25; }
+	.tx table { width: 100%; border-collapse: collapse; }
+	.tx td, .tx th { vertical-align: top; padding: 1px 4px; color: #000; }
+	.tx .b { border: 1px solid #000; }
+	.tx .lbl { font-size: 8.5pt; }
+	.tx .v { font-weight: 700; font-size: 9.5pt; }
+	.tx .grid td { border-bottom: 1px solid #000; height: 34px; }
+	.tx .items th { font-weight: 400; font-size: 8.5pt; border: 1px solid #000; text-align: center; }
+	.tx .items td.c { border-left: 1px solid #000; border-right: 1px solid #000; }
+	.tx .r { text-align: right; }
+	.tx .code { margin-left: 8px; font-style: italic; font-size: 8.5pt; }
+</style>
+<div class="tx">
+	<table><tr>
+		<td style="text-align: center; font-size: 12pt; font-weight: 700; width: 70%;">{{ _("Tax Invoice") }}</td>
+		<td style="text-align: right; font-weight: 700;">{% if irn %}{{ _("e-Invoice") }}{% endif %}</td>
+	</tr></table>
 
-	<table>
+	{% if irn %}
+	<table style="margin: 6px 0 4px;"><tr>
+		<td style="width: 60%; padding-top: 52px;">
+			<table>
+				<tr><td style="width: 18%;">IRN</td><td style="width: 3%;">:</td><td class="v" style="word-break: break-all;">{{ irn }}</td></tr>
+				<tr><td style="white-space: nowrap;">Ack No.</td><td>:</td><td class="v">{{ doc.get("jf_ack_no") or "" }}</td></tr>
+				<tr><td style="white-space: nowrap;">Ack Date</td><td>:</td><td class="v">{{ frappe.utils.format_date(doc.jf_ack_date, "dd-MMM-yy") if doc.get("jf_ack_date") else "" }}</td></tr>
+			</table>
+		</td>
+		<td class="r">{% if doc.get("jf_einvoice_qr") %}<img src="{{ doc.jf_einvoice_qr }}" style="width: 120px; height: 120px;">{% endif %}</td>
+	</tr></table>
+	{% endif %}
+
+	<table class="b" style="margin-top: 4px;">
 		<tr>
-			<td class="jf-box" style="width: 36%;">
-				<div class="jf-label">{{ _("Buyer (Bill to)") }}</div>
-				<strong>{{ doc.customer_name }}</strong>
-				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
-				{% if doc.tax_id %}<div><span class="jf-label">{{ _("GSTIN/UIN") }}</span> {{ doc.tax_id }}</div>{% endif %}
-				{% if bill_state %}<div><span class="jf-label">{{ _("State") }}</span> {{ bill_state }}</div>{% endif %}
+			<td style="width: 52%; border-right: 1px solid #000; padding: 0;">
+				<div style="padding: 1px 4px;">
+					<div class="v" style="font-size: 10pt;">{{ doc.company | upper }}</div>
+					{% if doc.company_address_display %}{{ doc.company_address_display }}{% else %}{{ co.address }}{% endif %}
+					<div>GSTIN/UIN: {{ co.tax_id or "" }}</div>
+					<div>State Name : {{ co_state or "" }}{% if co.tax_id %}, Code : {{ co.tax_id[:2] }}{% endif %}</div>
+					<div>E-Mail : {{ co.email or "" }}</div>
+				</div>
+				<div style="border-top: 1px solid #000; padding: 1px 4px;">
+					<div class="lbl">{{ _("Consignee (Ship to)") }}</div>
+					<div class="v">{{ doc.customer_name }}</div>
+					{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}{{ doc.address_display or "" }}{% endif %}
+					<div><span style="display: inline-block; width: 70px;">GSTIN/UIN</span>: {{ ship_gstin }}</div>
+					<div><span style="display: inline-block; width: 70px;">State Name</span>: {{ (ship.state if ship else (bill.state if bill else "")) or "" }}{% if ship_gstin %}, Code : {{ ship_gstin[:2] }}{% endif %}</div>
+				</div>
+				<div style="border-top: 1px solid #000; padding: 1px 4px;">
+					<div class="lbl">{{ _("Buyer (Bill to)") }}</div>
+					<div class="v">{{ doc.customer_name }}</div>
+					{{ doc.address_display or "" }}
+					<div><span style="display: inline-block; width: 70px;">GSTIN/UIN</span>: {{ bill_gstin }}</div>
+					<div><span style="display: inline-block; width: 70px;">State Name</span>: {{ (bill.state if bill else "") or "" }}{% if bill_gstin %}, Code : {{ bill_gstin[:2] }}{% endif %}</div>
+				</div>
 			</td>
-			<td class="jf-box" style="width: 30%;">
-				<div class="jf-label">{{ _("Consignee (Ship to)") }}</div>
-				{% if doc.shipping_address %}{{ doc.shipping_address }}{% if ship_state %}<div><span class="jf-label">{{ _("State") }}</span> {{ ship_state }}</div>{% endif %}
-				{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
-			</td>
-			<td class="jf-box">
-				<table class="jf-meta">
-					<tr><td class="jf-label">{{ _("Dated") }}</td><td>{{ doc.get_formatted("posting_date") }}</td></tr>
-					{% if first_dn %}<tr><td class="jf-label">{{ _("Delivery Note") }}</td><td>{{ first_dn }}</td></tr>{% endif %}
-					{% if doc.payment_terms_template %}<tr><td class="jf-label">{{ _("Terms of payment") }}</td><td>{{ doc.payment_terms_template }}</td></tr>{% endif %}
-					{% if doc.due_date %}<tr><td class="jf-label">{{ _("Due date") }}</td><td>{{ doc.get_formatted("due_date") }}</td></tr>{% endif %}
-					{% if doc.po_no %}<tr><td class="jf-label">{{ _("Buyer's order no.") }}</td><td>{{ doc.po_no }}{% if doc.po_date %} · {{ doc.get_formatted("po_date") }}{% endif %}</td></tr>{% endif %}
-					{% if dn and (dn.transporter_name or dn.vehicle_no) %}<tr><td class="jf-label">{{ _("Dispatched through") }}</td><td>{{ dn.transporter_name or "" }}{% if dn.vehicle_no %} · {{ dn.vehicle_no }}{% endif %}</td></tr>{% endif %}
-					{% if dn and dn.lr_no %}<tr><td class="jf-label">{{ _("LR / Docket") }}</td><td>{{ dn.lr_no }}</td></tr>{% endif %}
-					{% if ship_city %}<tr><td class="jf-label">{{ _("Destination") }}</td><td>{{ ship_city }}</td></tr>{% endif %}
-					{% if doc.incoterm %}<tr><td class="jf-label">{{ _("Terms of delivery") }}</td><td>{{ doc.incoterm }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</td></tr>{% endif %}
+			<td style="padding: 0;">
+				<table class="grid">
+					<tr><td style="width: 58%; border-right: 1px solid #000;"><div class="lbl">Invoice No. <span style="float: right;">e-Way Bill No.</span></div><div class="v" style="font-size: 8pt; white-space: nowrap; display: flex; justify-content: space-between;"><span>{{ doc.name }}</span><span>{{ doc.get("jf_eway_bill_no") or "" }}</span></div></td>
+						<td><div class="lbl">Dated</div><div class="v">{{ frappe.utils.format_date(doc.posting_date, "dd-MMM-yy") }}</div></td></tr>
+					<tr><td style="border-right: 1px solid #000;"><div class="lbl">Delivery Note</div><div class="v">{{ first_dn }}</div></td>
+						<td><div class="lbl">Mode/Terms of Payment</div><div class="v">{{ doc.payment_terms_template or "" }}</div></td></tr>
+					<tr><td style="border-right: 1px solid #000;"><div class="lbl">Reference No. &amp; Date.</div><div class="v" style="font-size: 8pt;">{{ doc.get("jf_reference") or "" }}</div></td>
+						<td><div class="lbl">Other References</div><div class="v">{{ doc.get("jf_other_references") or "" }}</div></td></tr>
+					<tr><td style="border-right: 1px solid #000;"><div class="lbl">Buyer's Order No.</div><div class="v">{{ doc.po_no or "" }}</div></td>
+						<td><div class="lbl">Dated</div><div class="v">{{ frappe.utils.format_date(doc.po_date, "d-MMM-yy") if doc.po_date else "" }}</div></td></tr>
+					<tr><td style="border-right: 1px solid #000;"><div class="lbl">Dispatch Doc No.</div><div class="v">{{ first_dn }}</div></td>
+						<td><div class="lbl">Delivery Note Date</div><div class="v">{{ frappe.utils.format_date(dn.posting_date, "d-MMM-yy") if dn else "" }}</div></td></tr>
+					<tr><td style="border-right: 1px solid #000;"><div class="lbl">Dispatched through</div><div class="v">{{ (dn.vehicle_no or dn.transporter_name or "") if dn else "" }}</div></td>
+						<td><div class="lbl">Destination</div><div class="v">{{ (ship.city if ship else "") or "" }}</div></td></tr>
+					<tr><td colspan="2" style="height: 150px; border-bottom: 0;"><div class="lbl">Terms of Delivery</div><div>{{ doc.incoterm or "" }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</div></td></tr>
 				</table>
 			</td>
 		</tr>
 	</table>
 
-	<table class="jf-items">
-		<thead>
-			<tr>
-				<th style="width: 4%;" class="text-center">{{ _("Sl.") }}</th>
-				<th>{{ _("Description of Goods") }}</th>
-				<th style="width: 11%;">{{ _("HSN/SAC") }}</th>
-				<th style="width: 13%;" class="text-right">{{ _("Quantity") }}</th>
-				<th style="width: 12%;" class="text-right">{{ _("Rate") }}</th>
-				<th style="width: 6%;" class="text-center">{{ _("per") }}</th>
-				<th style="width: 15%;" class="text-right">{{ _("Amount") }}</th>
-			</tr>
-		</thead>
+	<table class="items b" style="border-top: 0;">
+		<thead><tr>
+			<th style="width: 4%;">Sl<br>No.</th><th>Description of Goods</th><th style="width: 10%;">HSN/SAC</th>
+			<th style="width: 10%;">Quantity</th><th style="width: 10%;">Rate</th><th style="width: 5%;">per</th><th style="width: 13%;">Amount</th>
+		</tr></thead>
 		<tbody>
 			{% for row in doc.items %}
 			<tr>
-				<td class="text-center">{{ loop.index }}</td>
-				<td>{{ jf.item_cell(row) }}</td>
-				<td>{{ frappe.db.get_value("Item", row.item_code, "customs_tariff_number") or "" }}</td>
-				<td class="text-right"><strong>{{ frappe.utils.fmt_money(row.qty, precision=(0 if row.qty == (row.qty | int) else 2)) }} {{ row.uom }}</strong></td>
-				<td class="text-right">{{ row.get_formatted("rate", doc) }}</td>
-				<td class="text-center">{{ row.uom }}</td>
-				<td class="text-right"><strong>{{ row.get_formatted("amount", doc) }}</strong></td>
+				<td class="c r" style="padding-top: 5px;">{{ loop.index }}</td>
+				<td class="c" style="padding-top: 5px;">
+					<div class="v" style="font-size: 10pt;">{{ row.item_name or row.item_code }}</div>
+					{% if row.description and (row.description | striptags | trim) not in ((row.item_name or "") | trim, (row.item_code or "") | trim) %}<div class="code">{{ row.description }}</div>{% endif %}
+				</td>
+				<td class="c" style="padding-top: 5px;">{{ frappe.db.get_value("Item", row.item_code, "customs_tariff_number") or "" }}</td>
+				<td class="c v r" style="padding-top: 5px;">{{ "%.2f" | format(row.qty) }} {{ row.uom | lower }}</td>
+				<td class="c r" style="padding-top: 5px;">{{ m(row.rate) }}</td>
+				<td class="c" style="padding-top: 5px;">{{ row.uom | lower }}</td>
+				<td class="c v r" style="padding-top: 5px;">{{ m(row.amount) }}</td>
 			</tr>
 			{% endfor %}
-			<tr class="jf-subtotal">
-				<td></td><td class="text-right">{{ _("Total") }}</td><td></td>
-				<td class="text-right">{{ jf.qty_by_uom(total_qty_by_uom(doc.items)) }}</td><td></td><td></td>
-				<td class="text-right">{{ doc.get_formatted("net_total") }}</td>
+			<tr><td class="c" style="height: 40px;"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c r" style="border-top: 1px solid #000; vertical-align: bottom;">{% if doc.taxes %}{{ m(doc.net_total) }}{% endif %}</td></tr>
+			{% for t in doc.taxes %}{% if t.tax_amount %}
+			<tr><td class="c"></td><td class="c r v" style="font-style: italic;">{{ t.description }}</td><td class="c"></td><td class="c"></td>
+				<td class="c r">{{ t.rate if t.rate else "" }}</td><td class="c">{{ "%" if t.rate else "" }}</td><td class="c v r">{{ m(t.tax_amount) }}</td></tr>
+			{% endif %}{% endfor %}
+			{% if doc.rounding_adjustment %}<tr><td class="c"></td><td class="c r v" style="font-style: italic;">Round Off</td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c r">{{ m(doc.rounding_adjustment) }}</td></tr>{% endif %}
+			<tr><td class="c" style="height: 30px;"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td></tr>
+			<tr style="border-top: 1px solid #000;">
+				<td></td><td class="r">Total</td><td></td><td class="v r">{{ "%.2f" | format(doc.total_qty) }} {{ (doc.items | map(attribute="uom") | first or "") | lower }}</td><td></td><td></td>
+				<td class="v r" style="font-size: 11pt;">&#8377; {{ m(doc.rounded_total if (doc.rounded_total and not doc.disable_rounded_total) else doc.grand_total) }}</td>
 			</tr>
 		</tbody>
 	</table>
 
-	{{ jf.taxes_and_totals(doc) }}
+	<table class="b" style="border-top: 0;">
+		<tr><td style="width: 60%;"><div class="lbl">Amount Chargeable (in words)</div></td><td class="r" style="font-style: italic;">E. &amp; O.E</td></tr>
+		<tr><td colspan="2" class="v" style="font-size: 10pt;">{{ words(doc.in_words) }}</td></tr>
+	</table>
+	<table class="b" style="border-top: 0;">
+		<tr>
+			<td style="width: 50%; padding-top: 8px;">
+				<div>Company's PAN &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>{{ co.tax_id[2:12] if co.tax_id and co.tax_id | length >= 12 else "" }}</strong></div>
+				<div style="margin-top: 10px; text-decoration: underline;">Declaration</div>
+				<div>We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</div>
+			</td>
+			<td style="border-left: 1px solid #000; padding: 0;">
+				<div style="padding: 2px 4px;">Company's Bank Details
+					{% if co.bank %}<table style="margin-top: 2px;">
+						<tr><td style="width: 38%; white-space: nowrap;">Bank Name</td><td>: <strong>{{ co.bank.account_name or co.bank.bank }}</strong></td></tr>
+						<tr><td>A/c No.</td><td>: <strong>{{ co.bank.bank_account_no }}</strong></td></tr>
+						<tr><td style="white-space: nowrap;">Branch &amp; IFS Code</td><td>: <strong>{{ co.bank.branch_code or "" }}</strong></td></tr>
+					</table>{% endif %}
+				</div>
+				<div class="r v" style="padding: 18px 4px 4px;">for {{ doc.company | upper }}</div>
+				<div class="r" style="padding: 26px 4px 2px;">Authorised Signatory</div>
+			</td>
+		</tr>
+	</table>
+	<div style="text-align: center; margin-top: 6px; font-size: 8.5pt;">This is a Computer Generated Invoice</div>
 
-	<table style="margin-top: 12px;"><tr>
-		<td class="jf-box" style="width: 50%;">
-			<div class="jf-label">{{ _("Company's Bank Details") }}</div>
-			{% if co.bank %}
-			<table class="jf-meta">
-				<tr><td class="jf-label">{{ _("Bank") }}</td><td>{{ co.bank.bank }}</td></tr>
-				<tr><td class="jf-label">{{ _("A/C No.") }}</td><td>{{ co.bank.bank_account_no }}</td></tr>
-				{% if co.bank.branch_code %}<tr><td class="jf-label">IFSC</td><td>{{ co.bank.branch_code }}</td></tr>{% endif %}
-			</table>
-			{% else %}<span class="jf-muted">{{ _("Set the company's default bank account.") }}</span>{% endif %}
-			{% if co.tax_id and co.tax_id | length >= 12 %}<div><span class="jf-label">{{ _("Company's PAN") }}</span> {{ co.tax_id[2:12] }}</div>{% endif %}
-		</td>
-		<td class="jf-box">
-			<div class="jf-label">{{ _("Declaration") }}</div>
-			{{ _("We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.") }}
-		</td>
+	{% if doc.get("jf_eway_bill_no") %}
+	<div style="page-break-before: always;"></div>
+	<table><tr>
+		<td style="text-align: center; font-size: 12pt; font-weight: 700; width: 70%; text-decoration: underline;">e-Way Bill</td>
+		<td class="r v">e-Way Bill</td>
 	</tr></table>
-
-	{% if doc.remarks and doc.remarks != "No Remarks" %}<div class="jf-section"><div class="jf-section-title">{{ _("Remarks") }}</div>{{ doc.remarks }}</div>{% endif %}
-	{{ jf.signature(doc) }}
-	<div class="text-center jf-muted" style="margin-top: 8px;">{{ _("This is a Computer Generated Invoice") }}</div>
+	<table style="margin: 6px 0;"><tr>
+		<td style="width: 60%; padding-top: 30px;">
+			<div>Doc No. : <strong>{{ doc.name }}</strong></div>
+			<div>Date &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>{{ frappe.utils.format_date(doc.posting_date, "dd-MMM-yy") }}</strong></div>
+			{% if irn %}<div style="margin-top: 8px;">IRN &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong style="word-break: break-all;">{{ irn }}</strong></div>
+			<div>Ack No. &nbsp;: <strong>{{ doc.get("jf_ack_no") or "" }}</strong></div>
+			<div>Ack Date : <strong>{{ frappe.utils.format_date(doc.jf_ack_date, "dd-MMM-yy") if doc.get("jf_ack_date") else "" }}</strong></div>{% endif %}
+		</td>
+		<td class="r">{% if doc.get("jf_einvoice_qr") %}<img src="{{ doc.jf_einvoice_qr }}" style="width: 110px; height: 110px;">{% endif %}</td>
+	</tr></table>
+	<div style="border-top: 1px solid #000; padding-top: 4px; font-weight: 700;">1. e-Way Bill Details</div>
+	<table>
+		<tr><td style="width: 38%;">e-Way Bill No. : <strong>{{ doc.jf_eway_bill_no }}</strong></td><td style="width: 30%;">Mode &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>{{ doc.get("jf_eway_mode") or "1 - Road" }}</strong></td><td class="r">Generated Date : <strong>{{ frappe.utils.format_datetime(doc.jf_eway_date, "dd-MMM-yy h:mm a") if doc.get("jf_eway_date") else "" }}</strong></td></tr>
+		<tr><td>Generated By : <strong>{{ co.tax_id or "" }}</strong></td><td>Approx Distance : <strong>{{ doc.get("jf_eway_distance") or "" }}{% if doc.get("jf_eway_distance") %} KM{% endif %}</strong></td><td class="r">Valid Upto : <strong>{{ frappe.utils.format_datetime(doc.jf_eway_valid_upto, "dd-MMM-yy h:mm a") if doc.get("jf_eway_valid_upto") else "" }}</strong></td></tr>
+		<tr><td>Supply Type: Outward</td><td colspan="2">Transaction Type : <strong>{{ "Bill To - Ship To" if doc.shipping_address_name and doc.shipping_address_name != doc.customer_address else "Regular" }}</strong></td></tr>
+	</table>
+	<div style="border-top: 1px solid #000; margin-top: 6px; padding-top: 4px; font-weight: 700;">2. Address Details</div>
+	<table>
+		<tr><td style="width: 50%;"><strong>From</strong><div>{{ doc.company | upper }}</div><div>GSTIN : {{ co.tax_id or "" }}</div><div>{{ co_state or "" }}</div>
+			<div style="margin-top: 8px;"><strong>Dispatch From</strong></div><div>{{ co.address }}</div></td>
+		<td><strong>To</strong><div>{{ doc.customer_name }}</div><div>GSTIN : {{ bill_gstin }}</div><div>{{ (bill.state if bill else "") or "" }}</div>
+			<div style="margin-top: 8px;"><strong>Ship To</strong></div><div>{{ doc.shipping_address if doc.shipping_address else (doc.address_display or "") }}</div></td></tr>
+	</table>
+	<div style="border-top: 1px solid #000; margin-top: 6px; padding-top: 4px; font-weight: 700;">3. Goods Details</div>
+	<table>
+		<tr><th style="text-align: left; width: 14%;">HSN Code</th><th style="text-align: left;">Product Name &amp; Desc</th><th class="r" style="width: 12%;">Quantity</th><th class="r" style="width: 16%;">Taxable Amt</th><th class="r" style="width: 12%;">Tax Rate</th></tr>
+		{% set rate = (doc.taxes | selectattr("rate") | map(attribute="rate") | list) %}
+		{% for row in doc.items %}<tr><td>{{ frappe.db.get_value("Item", row.item_code, "customs_tariff_number") or "" }}</td><td>{{ row.item_name }}</td><td class="r">{{ "%g" | format(row.qty) }} {{ row.uom | upper }}</td><td class="r"><strong>{{ m(row.net_amount or row.amount) }}</strong></td><td class="r">{% if rate %}{{ rate | join("+") }}{% endif %}</td></tr>{% endfor %}
+	</table>
+	<table style="border-top: 1px solid #000; margin-top: 10px;">
+		<tr><td>Tot.Taxable Amt : <strong>{{ m(doc.net_total) }}</strong></td><td>Other Amt : <strong>{{ m(doc.rounding_adjustment or 0) }}</strong></td><td class="r">Total Inv Amt : <strong>{{ m(doc.rounded_total or doc.grand_total) }}</strong></td></tr>
+		{% for t in doc.taxes %}{% if t.tax_amount %}<tr><td colspan="3">{{ t.description }} : <strong>{{ m(t.tax_amount) }}</strong></td></tr>{% endif %}{% endfor %}
+	</table>
+	<div style="border-top: 1px solid #000; margin-top: 6px; padding-top: 4px; font-weight: 700;">4. Transportation Details</div>
+	<table><tr><td>Transporter ID : <strong>{{ (dn.jf_transporter_id or "") if dn else "" }}</strong></td><td class="r">Doc No. : <strong>{{ (dn.lr_no or "") if dn else "" }}</strong></td></tr>
+		<tr><td>Name : <strong>{{ (dn.transporter_name or "") if dn else "" }}</strong></td><td class="r">Date : <strong>{{ frappe.utils.format_date(dn.posting_date, "dd-MMM-yy") if dn else "" }}</strong></td></tr></table>
+	<div style="border-top: 1px solid #000; margin-top: 6px; padding-top: 4px; font-weight: 700;">5. Vehicle Details</div>
+	<table><tr><td>Vehicle No. : <strong>{{ (dn.vehicle_no or "") if dn else "" }}</strong></td><td>From : <strong>{{ (co.address.split(",")[-3] | trim | upper) if co.address else "" }}</strong></td><td class="r">CEWB No. : </td></tr></table>
+	{% endif %}
 </div>

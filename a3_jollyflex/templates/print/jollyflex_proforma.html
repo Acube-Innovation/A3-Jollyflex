@@ -1,0 +1,117 @@
+{#- Proforma Invoice laid out like the client's own PDF: red theme, company block left and logo right, Ship To / Bill To on the right, grey bank band. -#}
+{%- set co = company_header(doc.company) -%}
+{%- set hide_qty = doc.get("hide_item_qty") -%}
+{%- set ship_country = frappe.db.get_value("Address", doc.shipping_address_name, "country") if doc.shipping_address_name else "" -%}
+{%- set rates = doc.taxes | selectattr("rate") | map(attribute="rate") | list -%}
+{%- set grand = doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") -%}
+<style>
+	.pf { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 9.5pt; line-height: 1.3; }
+	.pf table { width: 100%; border-collapse: collapse; }
+	.pf td { vertical-align: top; }
+	.pf .pf-logo img { max-height: 52px; width: auto; float: right; }
+	.pf .pf-rule { border: none; border-top: 1px solid #dcdcdc; margin: 6px 0 8px; }
+	.pf .pf-title { font-size: 20pt; font-weight: 700; margin: 0 0 6px; }
+	.pf .pf-red { background: #ee473f; color: #fff; }
+	.pf .pf-white { background: #fff; color: #111; padding: 3px 8px; font-weight: 700; text-align: right; }
+	.pf .pf-party h4 { margin: 0 0 2px; font-size: 12pt; }
+	.pf .pf-party { margin-bottom: 10px; }
+	.pf .pf-meta td { padding: 2px 0; }
+	.pf .pf-items th { background: #ee473f; color: #fff; padding: 12px 6px; text-align: center; font-weight: 700; }
+	.pf .pf-items td { padding: 6px; text-align: center; border-bottom: 1px solid #e3dfcb; }
+	.pf .pf-items td.pf-sl { color: #777; }
+	.pf .pf-items .pf-desc { color: #777; }
+	.pf .pf-band { background: #f5f5f5; padding: 6px 8px; margin-top: 10px; }
+</style>
+<div class="pf">
+	<table>
+		<tr>
+			<td style="width: 55%;">
+				<div style="font-size: 12pt; font-weight: 700;">{{ doc.company }}</div>
+				{% if co.address %}<div>{{ co.address }}</div>{% endif %}
+				{% if co.tax_id %}<div>GST NO: {{ co.tax_id }}</div>{% endif %}
+				{% if co.email %}<div>E-Mail : {{ co.email }}</div>{% endif %}
+				{% if co.phone_no %}<div>Tel: {{ co.phone_no }}</div>{% endif %}
+			</td>
+			<td class="pf-logo">{% if letter_head and not no_letterhead %}{{ letter_head }}{% endif %}</td>
+		</tr>
+	</table>
+	<hr class="pf-rule">
+
+	<table>
+		<tr>
+			<td style="width: 50%; padding-right: 20px;">
+				<div class="pf-title">{{ _("Proforma Invoice") }}</div>
+				<table class="pf-red" style="margin-top: 4px;"><tr>
+					<td style="padding: 9px 12px; width: 58%; white-space: nowrap;">{{ _("Total amount to be paid") }} :</td>
+					<td style="padding: 9px 12px 9px 0;"><div class="pf-white">{{ grand }}</div></td>
+				</tr></table>
+				<table class="pf-meta" style="margin-top: 14px;">
+					<tr><td style="width: 55%;">{{ _("Invoice No.") }}</td><td>{{ doc.proforma_no }}</td></tr>
+					<tr><td>{{ _("P.O No.") }}</td><td>{{ doc.po_no or "" }}</td></tr>
+					<tr><td>{{ _("P.O Date") }}</td><td>{{ doc.get_formatted("po_date") if doc.po_date else "" }}</td></tr>
+					<tr><td>{{ _("Sale Type") }}</td><td>{{ doc.get("jf_sales_type") or doc.customer_group or "" }}</td></tr>
+					<tr><td>{{ _("Tax %") }}</td><td>{{ (rates | sum | round(2) ~ "%") if rates else "" }}</td></tr>
+					<tr><td>{{ _("Country of Final Destination") }}</td><td>{{ ship_country or "" }}</td></tr>
+					<tr><td>{{ _("Date") }}</td><td>{{ frappe.utils.formatdate(doc.proforma_date) }}</td></tr>
+				</table>
+			</td>
+			<td class="pf-party" style="padding-top: 6px;">
+				<div class="pf-party"><h4>{{ _("Ship To:") }}</h4>
+					{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<strong>{{ doc.customer_name }}</strong>{{ doc.address_display or "" }}{% endif %}</div>
+				<div class="pf-party"><h4>{{ _("Bill To:") }}</h4>
+					<strong>{{ doc.customer_name }}</strong>{{ doc.address_display or "" }}{% if doc.tax_id %}<div>GSTIN: {{ doc.tax_id }}</div>{% endif %}</div>
+			</td>
+		</tr>
+	</table>
+
+	<table class="pf-items" style="margin-top: 14px;">
+		<thead><tr>
+			<th style="width: 8%;">{{ _("S.No.") }}</th><th>{{ _("Item & Description") }}</th>
+			{% if not hide_qty %}<th style="width: 12%;">{{ _("Qty") }}</th><th style="width: 15%;">{{ _("List Price") }}</th>{% endif %}
+			<th style="width: 15%;">{{ _("Amount") }}</th>
+		</tr></thead>
+		<tbody>
+			{% for row in doc.items %}
+			<tr>
+				<td class="pf-sl">{{ loop.index }}</td>
+				<td>{{ row.item_name or row.item_code }}
+					{% if row.description and (row.description | striptags | trim) not in ((row.item_name or "") | trim, (row.item_code or "") | trim) %}<div class="pf-desc">{{ row.description }}</div>{% endif %}
+				</td>
+				{% if not hide_qty %}<td>{{ frappe.utils.fmt_money(row.qty, precision=(0 if row.qty == (row.qty | int) else 2)) }} {{ row.uom }}</td><td>{{ row.get_formatted("rate", doc) }}</td>{% endif %}
+				<td>{{ row.get_formatted("amount", doc) }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	<table style="margin-top: 12px;">
+		<tr>
+			<td style="width: 48%; vertical-align: bottom;">{{ _("Authority Signature") }}</td>
+			<td>
+				<table>
+					<tr><td style="padding: 3px 0 3px 40px;">{{ _("Sub Total") }}</td><td class="text-right" style="text-align: right; padding: 3px 8px;">{{ doc.get_formatted("net_total") }}</td></tr>
+					{% for tax in doc.taxes %}{% if tax.tax_amount %}<tr><td style="padding: 3px 0 3px 40px;">{{ tax.description }}</td><td style="text-align: right; padding: 3px 8px;">{{ tax.get_formatted("tax_amount", doc) }}</td></tr>{% endif %}{% endfor %}
+				</table>
+				<table class="pf-red" style="margin-top: 10px;"><tr>
+					<td style="padding: 9px 14px; font-weight: 700; width: 40%;">{{ _("Grand Total") }}</td>
+					<td style="padding: 9px 12px;"><div class="pf-white">{{ grand }}</div></td>
+				</tr></table>
+			</td>
+		</tr>
+	</table>
+	{% if doc.in_words %}<div style="margin-top: 8px; color: #555;">{{ doc.in_words }}</div>{% endif %}
+
+	<div style="margin-top: 10px;">
+		<div style="padding: 2px 0;">{{ _("Payment Terms") }}: {{ doc.payment_terms_template or "" }}</div>
+		<div style="padding: 3px 0;">{{ _("Delivery Terms") }}: {{ doc.incoterm or "" }}{% if doc.named_place %} {{ doc.named_place }}{% endif %}</div>
+		<div style="padding: 3px 0;">{{ _("Remarks") }}: {{ doc.get("remarks") or "" }}</div>
+	</div>
+	{% if doc.terms %}<div style="margin-top: 6px;">{{ doc.terms }}</div>{% endif %}
+	<div style="margin-top: 8px; color: #555; font-size: 8.5pt;">{{ _("Declaration") }}: {{ _("We declare that this invoice shows the actual price of goods described and all particulars are true and correct.") }}</div>
+
+	<div class="pf-band">
+		{% if co.bank %}{{ _("Bank Details") }}: {{ (co.bank.account_name or co.bank.bank) | upper }}<br>
+		&nbsp;&nbsp;&nbsp;&nbsp;{{ _("A/C No.") }}: {{ co.bank.bank_account_no }}{% if co.swift %} {{ _("SWIFT CODE") }} {{ co.swift }}{% endif %}{% if co.bank.branch_code %} &nbsp; {{ _("IFSC CODE") }}:{{ co.bank.branch_code }}{% endif %}<br>{% endif %}
+		{% if co.jf_gst_jurisdiction %}&nbsp;&nbsp;&nbsp;&nbsp;{{ co.jf_gst_jurisdiction }}{% endif %}
+	</div>
+</div>

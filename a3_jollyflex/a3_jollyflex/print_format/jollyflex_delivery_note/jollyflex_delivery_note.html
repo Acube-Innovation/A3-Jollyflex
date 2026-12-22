@@ -1,122 +1,102 @@
-{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
-{#- Client's Delivery Order sheet (landscape): packages, rolls, MTR / KG split, fittings scope and feet per line. -#}
-{%- set is_sample = (doc.naming_series or doc.name or "").startswith("SMP-") -%}
-{%- set METRES = ("Meter", "Metre", "Mtr", "Mtr.", "m") -%}
+{#- Delivery Order in the client's Excel sheet style (landscape): green title and header, blue group rows, orange entry cells, boxed grid.
+    Per line: Rolls x MTR per roll = Total Quantity (Mtr), Rolls x KG per roll = Total Kg, Rolls x Feet per roll = Total Feet. -#}
 {%- set FEET_PER_M = 3.28084 -%}
-<style>@page { size: A4 landscape; }</style>
-<div class="jf-print">
-	{{ jf.style() }}
-	{{ jf.header(doc, letter_head, no_letterhead,
-		_("SAMPLE DELIVERY ORDER") if is_sample else (_("RETURN DELIVERY ORDER") if doc.is_return else _("DELIVERY ORDER")),
-		_("No."), doc.name,
-		_("Sample – not for sale") if is_sample else None) }}
-
-	<table>
+{%- set pallet = doc.get("jf_pallet_box_no") -%}
+{%- macro n(x) -%}{{ "%.2f" | format(x or 0) }}{%- endmacro -%}
+<style>
+	@page { size: A4 landscape; }
+	.do { font-family: Cambria, Caladea, Georgia, "Times New Roman", serif; font-size: 8.5pt; color: #000; line-height: 1.25; }
+	.do table { width: 100%; border-collapse: collapse; }
+	.do td, .do th { padding: 2px 4px; vertical-align: middle; }
+	.do .green { background: #e2efda; }
+	.do .blue { background: #ddebf7; font-weight: 700; }
+	.do .orange { background: #f8cbad; }
+	.do .grid th, .do .grid td { border: 1px solid #000; }
+	.do .grid th { background: #e2efda; color: #000; font-weight: 700; text-align: center; }
+	.do .r { text-align: right; } .do .c { text-align: center; }
+	.do .hdr td { padding: 4px; }
+	.do .bd { border: 1px solid #000; }
+</style>
+<div class="do">
+	<table style="border: 1px solid #000; border-bottom: 0;"><tr class="green">
+		<td class="c" style="font-weight: 700; font-size: 10pt;">{{ _("Delivery order") }}{% if doc.is_return %} ({{ _("Return") }}){% endif %}</td>
+		<td class="r" style="width: 14%; font-weight: 700;">{{ doc.name }}</td>
+	</tr></table>
+	<table class="hdr" style="border: 1px solid #000;">
 		<tr>
-			<td class="jf-box" style="width: 26%;">
-				<div class="jf-label">{{ _("Bill To") }}</div>
-				<strong>{{ doc.customer_name }}</strong>
-				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
-				{% if doc.tax_id %}<div><span class="jf-label">{{ _("GSTIN") }}</span> {{ doc.tax_id }}</div>{% endif %}
-			</td>
-			<td class="jf-box" style="width: 26%;">
-				<div class="jf-label">{{ _("Ship To") }}</div>
-				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<span class="jf-muted">{{ _("Same as billing address") }}</span>{% endif %}
-			</td>
-			<td class="jf-box">
-				<table class="jf-meta">
-					<tr><td class="jf-label">{{ _("DC / PO No.") }}</td><td>{{ doc.po_no or "" }}</td><td class="jf-label">{{ _("Pallet / Box No.") }}</td><td>{{ doc.get("jf_pallet_box_no") or "" }}</td></tr>
-					<tr><td class="jf-label">{{ _("DC / PO Date") }}</td><td>{{ doc.get_formatted("po_date") if doc.po_date else "" }}</td><td class="jf-label">{{ _("Vehicle (No / Name)") }}</td><td>{{ doc.vehicle_no or "" }}{% if doc.driver_name %} · {{ doc.driver_name }}{% endif %}</td></tr>
-					<tr><td class="jf-label">{{ _("Prepared Name") }}</td><td>{{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}</td><td class="jf-label">{{ _("Courier / Transporter") }}</td><td>{{ doc.transporter_name or "" }}</td></tr>
-					<tr><td class="jf-label">{{ _("Prepared Date") }}</td><td>{{ doc.get_formatted("posting_date") }}</td><td class="jf-label">{{ _("Transporter ID") }}</td><td>{{ doc.get("jf_transporter_id") or "" }}</td></tr>
-					{% if doc.lr_no %}<tr><td class="jf-label">{{ _("LR / Docket") }}</td><td colspan="3">{{ doc.lr_no }}{% if doc.lr_date %} · {{ doc.get_formatted("lr_date") }}{% endif %}</td></tr>{% endif %}
-				</table>
-			</td>
+			<td style="width: 8%; font-weight: 700; white-space: nowrap;">{{ _("Bill To") }} &nbsp;:</td><td style="width: 32%;">{{ doc.customer_name }}{% if doc.address_display %}, {{ doc.address_display | replace("<br>", ", ") }}{% endif %}</td>
+			<td style="width: 15%; font-weight: 700; white-space: nowrap;">{{ _("Prepared Names") }} &nbsp;:</td><td style="width: 18%;">{{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}</td>
+			<td></td><td class="green c bd" style="width: 9%; font-weight: 700;">{{ _("PALLET / BOX") }}</td>
+		</tr>
+		<tr>
+			<td style="font-weight: 700;">{{ _("Ship To") }} &nbsp;&nbsp;:</td><td>{% if doc.shipping_address %}{{ doc.shipping_address | replace("<br>", ", ") }}{% endif %}</td>
+			<td style="font-weight: 700; white-space: nowrap;">{{ _("Vehicle : (No/ Name)") }} &nbsp;:</td><td>{{ doc.vehicle_no or "" }}{% if doc.driver_name %} / {{ doc.driver_name }}{% endif %}</td>
+			<td></td><td class="green c bd">{{ _("Yes") if pallet else _("No") }}{% if pallet %} · {{ pallet }}{% endif %}</td>
+		</tr>
+		<tr>
+			<td></td><td></td>
+			<td style="font-weight: 700; white-space: nowrap;">{{ _("Courier /Transporter") }} &nbsp;:</td><td>{{ doc.transporter_name or "" }}</td>
+			<td style="font-weight: 700; white-space: nowrap;">{{ _("Transporter ID") }} &nbsp;:</td><td>{{ doc.get("jf_transporter_id") or "" }}</td>
+		</tr>
+		<tr>
+			<td style="font-weight: 700; white-space: nowrap;">{{ _("DC/PO No.") }} &nbsp;:</td><td>{{ doc.po_no or "" }} &nbsp;&nbsp;&nbsp;&nbsp;<strong>{{ _("DC/PO DATE") }}:</strong> {{ doc.get_formatted("po_date") if doc.po_date else "" }}</td>
+			<td style="font-weight: 700;">{{ _("Prepared date") }} &nbsp;:</td><td>{{ doc.get_formatted("posting_date") }}</td>
+			<td></td><td></td>
 		</tr>
 	</table>
 
-	<table class="jf-items">
+	<table class="grid" style="margin-top: 6px;">
 		<thead>
 			<tr>
-				<th style="width: 3%;" class="text-center">{{ _("Sl.") }}</th>
-				<th>{{ _("Hose Name") }}</th>
-				<th style="width: 10%;">{{ _("Job Order Name") }}</th>
-				<th style="width: 6%;">{{ _("PO Item No.") }}</th>
-				<th style="width: 8%;">{{ _("Batch / Brand") }}</th>
-				<th style="width: 6%;" class="text-right">{{ _("Packages") }}</th>
-				<th style="width: 6%;" class="text-right">{{ _("Rolls / Nos") }}</th>
-				<th style="width: 6%;" class="text-right">{{ _("MTR") }}</th>
-				<th style="width: 6%;" class="text-right">{{ _("KG") }}</th>
-				<th style="width: 9%;" class="text-right">{{ _("Total Quantity") }}</th>
-				<th style="width: 7%;">{{ _("Fittings Scope") }}</th>
-				<th style="width: 9%;">{{ _("Remarks") }}</th>
-				<th style="width: 6%;" class="text-right">{{ _("Total Feet") }}</th>
+				<th rowspan="2" style="width: 3.5%;">{{ _("Sl .No:") }}</th><th rowspan="2" style="width: 18%;">{{ _("HOSE NAME") }}</th>
+				<th rowspan="2" style="width: 9%;">{{ _("Job Order Name") }}</th><th rowspan="2" style="width: 5%;">{{ _("P O") }}<br>{{ _("ITEM NO") }}</th>
+				<th rowspan="2" style="width: 8%;">{{ _("BATCH / BRAND") }}</th><th rowspan="2" style="width: 5%;">{{ _("Packages") }}</th>
+				<th rowspan="2" style="width: 5%;">{{ _("Rolls/Nos") }}</th><th rowspan="2" style="width: 5%;">{{ _("MTR") }}</th><th rowspan="2" style="width: 5%;">{{ _("KG") }}</th>
+				<th colspan="2">{{ _("Total Quantity") }}</th><th style="width: 6%;">{{ _("Fittings") }}<br>{{ _("Scope") }}</th>
+				<th rowspan="2" style="width: 9%;">{{ _("REMARKS") }}</th><th rowspan="2" style="width: 5%;">{{ _("FEET") }}</th><th rowspan="2" style="width: 6%;">{{ _("TOTAL FEET") }}</th>
 			</tr>
+			<tr><th style="width: 6%;">{{ _("Mtr/Nos.") }}</th><th style="width: 5%;">{{ _("Kg") }}</th><th>{{ _("Code") }}</th></tr>
 		</thead>
 		<tbody>
-			{% set ns = namespace(sl=0, tp=0, tr=0, tm=0, tk=0, tf=0) %}
+			{% set T = namespace(sl=0, p=0, r=0, m=0, k=0, f=0) %}
 			{% for group in group_by_family(doc.items) %}
-			{% set g = namespace(p=0, r=0, m=0, k=0, f=0) %}
-			<tr class="jf-family"><td colspan="13">{{ group.family }}</td></tr>
+			{% set G = namespace(p=0, r=0, m=0, k=0, f=0) %}
+			<tr><td class="blue"></td><td class="blue" colspan="14">{{ group.family | upper }}</td></tr>
 			{% for row in group.rows %}
-			{% set ns.sl = ns.sl + 1 %}
-			{% set metres = row.qty if row.uom in METRES else 0 %}
-			{% set kg = row.total_weight if (row.total_weight and (row.weight_uom or "Kg") in ("Kg", "KG")) else 0 %}
-			{% set feet = metres * FEET_PER_M %}
-			{% set g.p = g.p + (row.get("jf_packages") or 0) %}{% set g.r = g.r + (row.get("jf_rolls") or 0) %}
-			{% set g.m = g.m + metres %}{% set g.k = g.k + kg %}{% set g.f = g.f + feet %}
+			{% set T.sl = T.sl + 1 %}
+			{% set rolls = row.get("jf_rolls") or 0 %}
+			{% set len = row.get("jf_roll_length") or 0 %}
+			{% set wt = row.get("jf_roll_weight") or 0 %}
+			{% set feet = row.get("jf_roll_feet") or (len * FEET_PER_M) %}
+			{# Without roll figures a Meter line counts its whole quantity as metres, any other unit as Nos. #}
+			{% set tot_m = (rolls * len) if (rolls and len) else row.qty %}
+			{% set tot_k = (rolls * wt) if (rolls and wt) else ((row.total_weight or 0) if ((row.weight_uom or "Kg") in ("Kg", "KG")) else 0) %}
+			{% set tot_f = (rolls * feet) if (rolls and feet) else ((row.qty * FEET_PER_M) if row.uom in ("Meter", "Metre", "Mtr", "Mtr.") else 0) %}
+			{% set G.p = G.p + (row.get("jf_packages") or 0) %}{% set G.r = G.r + rolls %}{% set G.m = G.m + tot_m %}{% set G.k = G.k + tot_k %}{% set G.f = G.f + tot_f %}
 			<tr>
-				<td class="text-center">{{ ns.sl }}</td>
-				<td>{{ jf.item_cell(row) }}</td>
-				<td>{{ row.get("jf_job_order_name") or "" }}</td>
-				<td>{{ row.get("jf_po_item_no") or "" }}</td>
-				<td>{{ row.batch_no or "" }}</td>
-				<td class="text-right">{{ row.get("jf_packages") or "" }}</td>
-				<td class="text-right">{{ row.get("jf_rolls") or "" }}</td>
-				<td class="text-right">{{ "%.2f" | format(metres) if metres else "" }}</td>
-				<td class="text-right">{{ "%.2f" | format(kg) if kg else "" }}</td>
-				<td class="text-right">{{ jf.qty_cell(row) }}</td>
-				<td>{{ row.get("jf_fittings_scope") or "" }}</td>
-				<td>{{ row.get("jf_remarks") or "" }}</td>
-				<td class="text-right">{{ "%.2f" | format(feet) if feet else "" }}</td>
+				<td class="c">{{ T.sl }}</td>
+				<td><strong>{{ row.item_name or row.item_code }}</strong>{% if row.customer_item_code %}<div style="font-size: 7.5pt;">{{ _("Your code") }}: {{ row.customer_item_code }}</div>{% endif %}</td>
+				<td>{{ row.get("jf_job_order_name") or "" }}</td><td class="c">{{ row.get("jf_po_item_no") or "" }}</td><td>{{ row.batch_no or "" }}</td>
+				<td class="orange c">{{ row.get("jf_packages") or "" }}</td><td class="orange c">{{ rolls or "" }}</td>
+				<td class="orange c">{{ n(len) if len else "" }}</td><td class="orange c">{{ n(wt) if wt else "" }}</td>
+				<td class="r">{{ n(tot_m) }}{% if not (rolls and len) %} {{ row.uom }}{% endif %}</td><td class="r">{{ n(tot_k) }}</td>
+				<td class="c">{{ row.get("jf_fittings_scope") or "" }}</td><td>{{ row.get("jf_remarks") or "" }}</td>
+				<td class="c">{{ n(feet) if feet else "" }}</td><td class="r">{{ n(tot_f) }}</td>
 			</tr>
 			{% endfor %}
-			{% set ns.tp = ns.tp + g.p %}{% set ns.tr = ns.tr + g.r %}{% set ns.tm = ns.tm + g.m %}{% set ns.tk = ns.tk + g.k %}{% set ns.tf = ns.tf + g.f %}
-			<tr class="jf-subtotal">
-				<td></td><td>{{ _("Sub Total") }} – {{ group.family }}</td><td></td><td></td><td></td>
-				<td class="text-right">{{ g.p or "" }}</td><td class="text-right">{{ g.r or "" }}</td>
-				<td class="text-right">{{ "%.2f" | format(g.m) if g.m else "" }}</td><td class="text-right">{{ "%.2f" | format(g.k) if g.k else "" }}</td>
-				<td class="text-right">{{ jf.qty_by_uom(group.qty_by_uom) }}</td><td></td><td></td>
-				<td class="text-right">{{ "%.2f" | format(g.f) if g.f else "" }}</td>
-			</tr>
+			{% set T.p = T.p + G.p %}{% set T.r = T.r + G.r %}{% set T.m = T.m + G.m %}{% set T.k = T.k + G.k %}{% set T.f = T.f + G.f %}
+			<tr style="font-weight: 700;"><td></td><td class="r">{{ _("SubTotal") }}</td><td></td><td></td><td></td>
+				<td class="c">{{ G.p }}</td><td class="c">{{ G.r }}</td><td></td><td></td><td class="r">{{ n(G.m) }}</td><td class="r">{{ n(G.k) }}</td><td></td><td></td><td></td><td class="r">{{ n(G.f) }}</td></tr>
 			{% endfor %}
-			<tr class="jf-subtotal">
-				<td></td><td>{{ _("Grand Total") }}</td><td></td><td></td><td></td>
-				<td class="text-right">{{ ns.tp or "" }}</td><td class="text-right">{{ ns.tr or "" }}</td>
-				<td class="text-right">{{ "%.2f" | format(ns.tm) if ns.tm else "" }}</td><td class="text-right">{{ "%.2f" | format(ns.tk) if ns.tk else "" }}</td>
-				<td class="text-right">{{ jf.qty_by_uom(total_qty_by_uom(doc.items)) }}</td><td></td><td></td>
-				<td class="text-right">{{ "%.2f" | format(ns.tf) if ns.tf else "" }}</td>
-			</tr>
+			<tr style="font-weight: 700;"><td></td><td class="r">{{ _("Total") }}</td><td></td><td></td><td></td>
+				<td class="c">{{ T.p }}</td><td class="c">{{ T.r }}</td><td></td><td></td><td class="r">{{ n(T.m) }}</td><td class="r">{{ n(T.k) }}</td><td></td><td></td><td></td><td class="r">{{ n(T.f) }}</td></tr>
 		</tbody>
 	</table>
 
-	{% if doc.total_net_weight %}<table class="jf-totals"><tr><td class="jf-muted">{{ _("Net weight") }}</td><td class="text-right">{{ doc.get_formatted("total_net_weight") }}</td></tr></table>{% endif %}
-
-	{% if doc.instructions %}
-	<div class="jf-section">
-		<div class="jf-section-title">{{ _("Instructions") }}</div>
-		<div>{{ doc.instructions }}</div>
-	</div>
-	{% endif %}
-
-	<table class="jf-sign">
-		<tr>
-			<td style="width: 33%;"><span class="jf-line">{{ _("Prepared by") }}: {{ (frappe.db.get_value("User", doc.owner, "full_name") or doc.owner) }}</span></td>
-			<td style="width: 33%;" class="text-center"><span class="jf-line">{{ _("Received in good condition") }}</span></td>
-			<td class="text-right">
-				<div style="margin-bottom: 34px;">{{ _("For") }} <strong>{{ doc.company }}</strong></div>
-				<span class="jf-line">{{ _("Authorised Signatory") }}</span>
-			</td>
-		</tr>
-	</table>
+	{% if doc.instructions %}<div style="margin-top: 6px;"><strong>{{ _("Instructions") }}:</strong> {{ doc.instructions }}</div>{% endif %}
+	<table style="margin-top: 26px;"><tr>
+		<td style="width: 33%;">{{ _("Prepared by") }}: {{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}</td>
+		<td class="c" style="width: 33%;">{{ _("Received in good condition") }}</td>
+		<td class="r">{{ _("For") }} <strong>{{ doc.company }}</strong><br><br>{{ _("Authorised Signatory") }}</td>
+	</tr></table>
 </div>

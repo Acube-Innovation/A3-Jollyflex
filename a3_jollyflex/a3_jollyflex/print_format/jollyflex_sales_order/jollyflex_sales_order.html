@@ -3,10 +3,14 @@
 {%- set is_proforma = doc.get("proforma_no") -%}
 {%- set hide_qty = doc.get("hide_item_qty") -%}
 {%- set ship_country = frappe.db.get_value("Address", doc.shipping_address_name, "country") if doc.shipping_address_name else None -%}
+{#- The proforma has its own layout, copied from the client's PDF. -#}
+{% if is_proforma %}{% include "a3_jollyflex/templates/print/jollyflex_proforma.html" %}{% else %}
 {%- set extra = not is_proforma and not hide_qty -%}
 {% if not is_proforma %}<style>@page { size: A4 landscape; }</style>{% endif %}
 <div class="jf-print">
 	{{ jf.style() }}
+	{# Compact, so a short order stays on one page: smaller logo, tighter rows and spacing. #}
+	<style>.jf-print { font-size: 10px; } .jf-print img { max-height: 44px; width: auto; } .jf-print .jf-items td, .jf-print .jf-items th { padding: 2px 4px; } .jf-print .jf-section { margin-top: 6px; } .jf-print .jf-sign td { padding-top: 6px; } .jf-print .jf-sign td div { margin-bottom: 14px !important; } .jf-print img { max-height: 38px; } .jf-print .jf-meta td { padding: 1px 6px 1px 0; } .jf-print .jf-box { padding: 3px 6px; } .jf-print .jf-code { font-size: 8.5px; line-height: 1.2; } .jf-print .jf-rule { margin: 4px 0 6px; }</style>
 	{{ jf.header(doc, letter_head, no_letterhead,
 		_("PROFORMA INVOICE") if is_proforma else _("SALES ORDER"),
 		_("No."), doc.proforma_no if is_proforma else doc.name,
@@ -120,10 +124,10 @@
 	</div>
 	{% endif %}
 
-	{% if doc.terms %}
+	{% if doc.terms or not is_proforma %}
 	<div class="jf-section">
 		<div class="jf-section-title">{{ _("Note") }}</div>
-		<div>{{ doc.terms }}</div>
+		<div {% if not is_proforma %}class="jf-box" style="min-height: 22px;"{% endif %}>{{ doc.terms or "" }}</div>
 	</div>
 	{% endif %}
 
@@ -146,3 +150,4 @@
 
 	{{ jf.signature(doc, _("Prepared by") ~ ": " ~ (frappe.db.get_value("User", doc.owner, "full_name") or doc.owner)) }}
 </div>
+{% endif %}

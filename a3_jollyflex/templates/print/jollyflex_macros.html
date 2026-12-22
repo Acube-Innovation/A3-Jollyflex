@@ -34,21 +34,28 @@
 {%- endmacro -%}
 
 {#- Letter head when one is set; otherwise the company name and address. -#}
-{%- macro header(doc, letter_head, no_letterhead, title, number_label, number, subtitle=None, date_label=None, date_value=None) -%}
+{%- macro header(doc, letter_head, no_letterhead, title, number_label, number, subtitle=None, date_label=None, date_value=None, title_left=False) -%}
 {% if letter_head and not no_letterhead %}<div class="letter-head">{{ letter_head }}</div>{% endif %}
 <table>
 	<tr>
 		<td style="width: 58%; vertical-align: top;">
-			{% if not (letter_head and not no_letterhead) %}
+			{% if title_left %}
+			<div class="jf-title" style="text-align: left;">{{ title }}</div>
+			{% if subtitle %}<div class="jf-subtitle" style="text-align: left;">{{ subtitle }}</div>{% endif %}
+			<div><span class="jf-muted">{{ number_label }}</span> <strong>{{ number }}</strong></div>
+			{% if date_label %}<div><span class="jf-muted">{{ date_label }}</span> <strong>{{ date_value }}</strong></div>{% endif %}
+			{% elif not (letter_head and not no_letterhead) %}
 				<div class="jf-company">{{ doc.company }}</div>
 				{% if doc.company_address_display %}<div class="jf-muted">{{ doc.company_address_display }}</div>{% endif %}
 			{% endif %}
 		</td>
 		<td style="vertical-align: top;">
+			{% if not title_left %}
 			<div class="jf-title">{{ title }}</div>
 			{% if subtitle %}<div class="jf-subtitle">{{ subtitle }}</div>{% endif %}
 			<div class="text-right"><span class="jf-muted">{{ number_label }}</span> <strong>{{ number }}</strong></div>
 			{% if date_label %}<div class="text-right"><span class="jf-muted">{{ date_label }}</span> <strong>{{ date_value }}</strong></div>{% endif %}
+			{% endif %}
 		</td>
 	</tr>
 </table>

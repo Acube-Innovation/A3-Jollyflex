@@ -1,97 +1,109 @@
-{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
+{#- Quotation laid out like the client's own PDF: light-blue table header, QUOTE title top left, logo right with the address under it, Ship To / Bill To, ruled Grand Total, Terms & Conditions list, website footer. -#}
 {%- set budgetary = doc.get("quotation_type") == "Budgetary" -%}
-<div class="jf-print">
-	{{ jf.style() }}
-	{{ jf.header(doc, letter_head, no_letterhead,
-		_("BUDGETARY QUOTE") if budgetary else _("QUOTE"),
-		_("Quote No:"), doc.name,
-		_("Indicative prices, not for ordering") if budgetary else None,
-		_("Quote Date:"), doc.get_formatted("transaction_date")) }}
-
+{%- set co = company_header(doc.company) -%}
+{%- set grand = doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") -%}
+<style>
+	.qt { font-family: "Fira Sans", "Open Sans", Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111; line-height: 1.35; }
+	.qt table { width: 100%; border-collapse: collapse; }
+	.qt td { vertical-align: top; }
+	.qt .qt-logo img { max-height: 52px; width: auto; }
+	.qt h1 { font-size: 22pt; font-weight: 700; margin: 0 0 8px; }
+	.qt h4 { font-size: 11.5pt; font-weight: 700; margin: 0 0 3px; }
+	.qt .qt-items th { background: #8bc5ec; color: #111; padding: 14px 6px; text-align: center; font-weight: 700; }
+	.qt .qt-items td { padding: 8px 6px; text-align: center; border-bottom: 1px solid #e3dfcb; }
+	.qt .qt-items .qt-desc { color: #111; }
+	.qt .qt-tot td { padding: 8px 6px; text-align: right; }
+	.qt .qt-grand td { border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 12px 6px; }
+	.qt .qt-terms div { font-size: 7.5pt; font-weight: 700; line-height: 1.55; }
+	.qt .qt-terms span { font-weight: 400; }
+</style>
+<div class="qt">
 	<table>
 		<tr>
-			<td class="jf-box" style="width: 50%;">
-				<div class="jf-label">{{ _("Ship To") }}</div>
-				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<strong>{{ doc.customer_name or doc.party_name }}</strong>{{ doc.address_display or "" }}{% endif %}
+			<td style="width: 48%;">
+				<h1>{{ _("BUDGETARY QUOTE") if budgetary else _("QUOTE") }}</h1>
+				<div><strong>{{ _("Quote No:") }}</strong> {{ doc.name }}</div>
+				<div><strong>{{ _("Quote Date:") }}</strong> {{ doc.get_formatted("transaction_date") }}</div>
+				{% if budgetary %}<div style="color: #b3261e; font-weight: 700; margin-top: 4px;">{{ _("Indicative prices, not for ordering") }}</div>{% endif %}
 			</td>
-			<td class="jf-box">
-				<div class="jf-label">{{ _("Bill To") }}</div>
-				<strong>{{ doc.customer_name or doc.party_name }}</strong>
-				{% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
-				{% if doc.contact_display %}<div style="margin-top: 4px;"><span class="jf-label">{{ _("Kind attn.") }}</span> {{ doc.contact_display }}{% if doc.contact_mobile %} · {{ doc.contact_mobile }}{% endif %}{% if doc.contact_email %} · {{ doc.contact_email }}{% endif %}</div>{% endif %}
+			<td>
+				<div class="qt-logo">{% if letter_head and not no_letterhead %}{{ letter_head }}{% else %}<strong style="font-size: 14pt;">{{ doc.company }}</strong>{% endif %}</div>
+				<div style="margin-top: 12px; color: #555;">{{ co.address or doc.get("company_address_display") or "" }}</div>
 			</td>
 		</tr>
 	</table>
-	<div class="jf-muted" style="margin-top: 4px;">{% if doc.opportunity %}{{ _("Your enquiry") }}: {{ doc.opportunity }} · {% endif %}{{ _("Currency") }}: {{ doc.currency }}</div>
 
-	<table class="jf-items">
-		<thead>
-			<tr>
-				<th style="width: 5%;" class="text-center">{{ _("Sl.") }}</th>
-				<th style="width: 41%;">{{ _("Item & Description") }}</th>
-				<th style="width: 8%;" class="text-center">{{ _("UOM") }}</th>
-				<th style="width: 12%;" class="text-right">{{ _("Qty") }}</th>
-				<th style="width: 14%;" class="text-right">{{ _("List Price") }}</th>
-				<th style="width: 18%;" class="text-right">{{ _("Amount") }}</th>
-			</tr>
-		</thead>
+	<table style="margin-top: 34px;">
+		<tr>
+			<td style="width: 48%; padding-right: 14px;">
+				<h4>{{ _("Ship To:") }}</h4>
+				{% if doc.shipping_address %}{{ doc.shipping_address }}{% else %}<strong>{{ doc.customer_name or doc.party_name }}</strong>{{ doc.address_display or "" }}{% endif %}
+			</td>
+			<td>
+				<h4>{{ _("Bill To:") }}</h4>
+				<strong>{{ doc.customer_name or doc.party_name }}</strong>{{ doc.address_display or "" }}
+				{% if doc.contact_display %}<div style="margin-top: 4px;">{{ _("Kind attn.") }}: {{ doc.contact_display }}{% if doc.contact_mobile %} · {{ doc.contact_mobile }}{% endif %}{% if doc.contact_email %} · {{ doc.contact_email }}{% endif %}</div>{% endif %}
+			</td>
+		</tr>
+	</table>
+
+	<table class="qt-items" style="margin-top: 34px;">
+		<thead><tr>
+			<th style="width: 9%;">{{ _("S No.") }}</th><th>{{ _("Item & Description") }}</th><th style="width: 9%;">{{ _("UOM") }}</th>
+			<th style="width: 10%;">{{ _("Qty") }}</th><th style="width: 14%;">{{ _("List Price") }}</th><th style="width: 15%;">{{ _("Amount") }}</th>
+		</tr></thead>
 		<tbody>
 			{% for row in doc.items %}
 			<tr>
-				<td class="text-center">{{ loop.index }}</td>
-				<td>{{ jf.item_cell(row) }}</td>
-				<td class="text-center">{{ row.uom }}</td>
-				<td class="text-right">{{ frappe.utils.fmt_money(row.qty, precision=(0 if row.qty == (row.qty | int) else 2)) }}{% if row.uom and row.stock_uom and row.uom != row.stock_uom and row.stock_qty %}<div class="jf-code">= {{ frappe.utils.fmt_money(row.stock_qty, precision=(0 if row.stock_qty == (row.stock_qty | int) else 2)) }} {{ row.stock_uom }}</div>{% endif %}</td>
-				<td class="text-right">{{ row.get_formatted("rate", doc) }}</td>
-				<td class="text-right">{{ row.get_formatted("amount", doc) }}</td>
+				<td>{{ loop.index }}</td>
+				<td>{{ row.item_name or row.item_code }}
+					{% if row.description and (row.description | striptags | trim) not in ((row.item_name or "") | trim, (row.item_code or "") | trim) %}<div class="qt-desc">{{ row.description }}</div>{% endif %}
+				</td>
+				<td>{{ row.uom }}</td>
+				<td>{{ frappe.utils.fmt_money(row.qty, precision=(0 if row.qty == (row.qty | int) else 2)) }}{% if row.uom and row.stock_uom and row.uom != row.stock_uom and row.stock_qty %}<div style="font-size: 8pt; color: #666;">= {{ frappe.utils.fmt_money(row.stock_qty, precision=(0 if row.stock_qty == (row.stock_qty | int) else 2)) }} {{ row.stock_uom }}</div>{% endif %}</td>
+				<td>{{ row.get_formatted("rate", doc) }}</td>
+				<td>{{ row.get_formatted("amount", doc) }}</td>
 			</tr>
 			{% endfor %}
 		</tbody>
 	</table>
 
-	<table class="jf-totals">
-		<tr><td class="jf-muted">{{ _("Sub Total") }}</td><td class="text-right">{{ doc.get_formatted("net_total") }}</td></tr>
-		<tr><td class="jf-muted">{{ _("Tax") }}</td><td class="text-right">{{ doc.get_formatted("total_taxes_and_charges") }}</td></tr>
-		{% if doc.discount_amount %}<tr><td class="jf-muted">{{ _("Discount") }}</td><td class="text-right">- {{ doc.get_formatted("discount_amount") }}</td></tr>{% endif %}
-		{% if doc.rounding_adjustment and not doc.disable_rounded_total %}<tr><td class="jf-muted">{{ _("Rounding") }}</td><td class="text-right">{{ doc.get_formatted("rounding_adjustment") }}</td></tr>{% endif %}
-		<tr class="jf-grand"><td>{{ _("Grand Total") }}</td><td class="text-right">{{ doc.get_formatted("rounded_total" if (doc.rounded_total and not doc.disable_rounded_total) else "grand_total") }}</td></tr>
+	<table style="margin-top: 14px;">
+		<tr><td style="width: 38%;"></td><td>
+			<table class="qt-tot">
+				<tr><td style="width: 60%;">{{ _("Sub Total") }}</td><td>{{ doc.get_formatted("net_total") }}</td></tr>
+				<tr><td>{{ _("Tax") }}</td><td>{{ doc.get_formatted("total_taxes_and_charges") }}</td></tr>
+				{% if doc.discount_amount %}<tr><td>{{ _("Discount") }}</td><td>- {{ doc.get_formatted("discount_amount") }}</td></tr>{% endif %}
+				<tr><td>{{ _("Amount") }}</td><td>{{ doc.get_formatted("grand_total") }}</td></tr>
+				<tr class="qt-grand"><td style="text-align: center;">{{ _("Grand Total") }}</td><td>{{ grand }}</td></tr>
+			</table>
+		</td></tr>
 	</table>
-	{% if doc.in_words %}<div class="jf-section"><span class="jf-label">{{ _("Amount in words") }}</span><br>{{ doc.in_words }}</div>{% endif %}
 
-	{% if budgetary %}
-	<div class="jf-note">{{ _("This is a budgetary quotation. Prices are indicative and subject to confirmation of the final specification; please ask for a firm quotation before placing an order.") }}</div>
-	{% endif %}
+	<table style="margin-top: 40px;">
+		<tr>
+			<td class="qt-terms" style="width: 65%;">
+				<div style="font-size: 10pt; margin-bottom: 2px;">{{ _("Terms & Conditions") }}</div>
+				{% set terms = [
+					(_("Price"), doc.get("jf_price_basis")),
+					(_("Delivery Terms"), ((doc.incoterm or "") ~ " " ~ (doc.named_place or "")) | trim),
+					(_("Quotation Validity"), doc.get_formatted("valid_till") if doc.valid_till else ""),
+					(_("Lead Time"), doc.get("jf_lead_time")),
+					(_("Freight"), doc.get("jf_freight")),
+					(_("Payment Terms"), doc.payment_terms_template),
+					(_("Origin"), doc.get("jf_origin")),
+					(_("MOQ"), doc.get("jf_moq"))] %}
+				{% for label, value in terms %}<div>{{ label }}:<span> {{ value or "" }}</span></div>{% endfor %}
+			</td>
+			<td style="text-align: right; font-size: 7.5pt;">{{ _("Authority Signature") }}</td>
+		</tr>
+	</table>
 
+	{% if budgetary %}<div style="margin-top: 10px; font-size: 8pt;">{{ _("This is a budgetary quotation. Prices are indicative and subject to confirmation of the final specification; please ask for a firm quotation before placing an order.") }}</div>{% endif %}
 	{% set enclosures = doc.get("enclosures") or [] %}
-	{% if enclosures %}
-	<div class="jf-section">
-		<div class="jf-section-title">{{ _("Enclosures") }}</div>
-		<ol style="margin: 0; padding-left: 18px;">{% for e in enclosures %}<li>{% if e.enclosure_type %}{{ _(e.enclosure_type) }}: {% endif %}{{ e.description }}</li>{% endfor %}</ol>
-	</div>
-	{% endif %}
+	{% if enclosures %}<div style="margin-top: 10px; font-size: 8pt;"><strong>{{ _("Enclosures") }}</strong>
+		<ol style="margin: 2px 0 0; padding-left: 16px;">{% for e in enclosures %}<li>{% if e.enclosure_type %}{{ _(e.enclosure_type) }}: {% endif %}{{ e.description }}</li>{% endfor %}</ol></div>{% endif %}
+	{% if doc.terms %}<div style="margin-top: 10px; font-size: 8pt;">{{ doc.terms }}</div>{% endif %}
 
-	{% set terms = [
-		(_("Price"), doc.get("jf_price_basis")),
-		(_("Delivery Terms"), ((doc.incoterm or "") ~ " " ~ (doc.named_place or "")) | trim),
-		(_("Quotation Validity"), doc.get_formatted("valid_till") if doc.valid_till else ""),
-		(_("Lead Time"), doc.get("jf_lead_time")),
-		(_("Freight"), doc.get("jf_freight")),
-		(_("Payment Terms"), doc.payment_terms_template),
-		(_("Origin"), doc.get("jf_origin")),
-		(_("MOQ"), doc.get("jf_moq"))] %}
-	<div class="jf-section">
-		<div class="jf-section-title">{{ _("Terms & Conditions") }}</div>
-		<table class="jf-meta">{% for label, value in terms %}<tr><td class="jf-label" style="width: 22%;">{{ label }}</td><td>{{ value or "" }}</td></tr>{% endfor %}</table>
-	</div>
-
-	{% if doc.terms %}
-	<div class="jf-section">
-		<div class="jf-section-title">{{ _("Terms and Conditions") }}</div>
-		<div>{{ doc.terms }}</div>
-	</div>
-	{% endif %}
-
-	{{ jf.signature(doc) }}
-	{% set site = company_header(doc.company).website %}
-	{% if site %}<div class="text-center" style="margin-top: 14px;">{{ site }}</div>{% endif %}
+	{% if co.website %}<div style="text-align: center; margin-top: 40px; font-family: Arial, Helvetica, sans-serif;">{{ co.website }}</div>{% endif %}
 </div>

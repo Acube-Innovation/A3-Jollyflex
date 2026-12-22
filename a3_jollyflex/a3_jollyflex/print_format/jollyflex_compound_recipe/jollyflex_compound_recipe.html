@@ -1,5 +1,5 @@
-{%- import "a3_jollyflex/templates/print/jollyflex_macros.html" as jf with context -%}
-{#- Compound formulation sheet (client format E132, landscape). Weights follow the client's formula: PHR / master-batch total PHR x batch size, with a fixed 70 kg and 35 kg batch. -#}
+{#- Compound formulation sheet in the client's Excel style (E132, landscape): blue header band with white text, plain bordered table, green band
+    before the final-batch rows. Weights follow the client's formula: PHR / master-batch total PHR x batch size, fixed 70 kg and 35 kg. -#}
 {%- set rec = compound_recipe(doc) -%}
 {%- set code = doc.item_name | replace("Rubber Compound ", "") -%}
 {%- set rev = "%02d" | format((doc.name.split("-")[-1]) | int) -%}
@@ -9,56 +9,62 @@
 {%- set prepared = ["Rahul AM", "Archana Biju"] -%}
 {%- set checked = ["Anil CS"] -%}
 {%- set approved = ["Asim Pakhira"] -%}
-{%- macro wt(kg) -%}{%- set f = fmt_weight(kg).split(" ") -%}<td class="text-right">{{ f[0] }}</td><td>{{ f[1] }}</td>{%- endmacro -%}
-<style>@page { size: A4 landscape; } .jf-print { font-size: 10px; } .jf-print .jf-items td, .jf-print .jf-items th { padding: 2px 4px; } .jf-print .jf-box { padding: 3px 6px; } .jf-print img { max-height: 34px; width: auto; }</style>
-<div class="jf-print">
-	{{ jf.style() }}
-	<table class="jf-items" style="margin-top: 0;">
+{%- macro wt(kg) -%}{%- set f = fmt_weight(kg).split(" ") -%}<td class="r">{{ f[0] }}</td><td>{{ f[1] }}</td>{%- endmacro -%}
+{%- macro cols() -%}<th>{{ _("Batch Weight") }} ({{ batch }}kg)</th><th>{{ _("UOM") }}</th><th>{{ _("Batch Weight") }} ({{ batch // 2 }}kg)</th><th>{{ _("UOM") }}</th>{%- endmacro -%}
+<style>
+	@page { size: A4 landscape; }
+	.rc { font-family: Cambria, Caladea, Georgia, "Times New Roman", serif; font-size: 9pt; color: #000; line-height: 1.2; }
+	.rc table { width: 100%; border-collapse: collapse; }
+	.rc td, .rc th { padding: 2px 4px; vertical-align: middle; }
+	.rc .blue { background: #4472c4; color: #fff; }
+	.rc .grid th, .rc .grid td { border: 1px solid #000; }
+	.rc .grid th { color: #000; background: #fff; font-weight: 700; text-align: center; }
+	.rc .grid tr.band th, .rc .grid tr.band td { background: #e2efda; }
+	.rc .r { text-align: right; }
+	.rc .tot td { font-weight: 700; font-style: italic; }
+	.rc .box { border: 1px solid #000; margin-top: 5px; padding: 3px 6px; }
+	.rc img { max-height: 54px; width: auto; }
+</style>
+<div class="rc">
+	<table style="border: 1px solid #000;">
 		<tr>
-			<td style="width: 22%;" rowspan="3">{% if letter_head and not no_letterhead %}{{ letter_head }}{% else %}<strong>{{ doc.company }}</strong>{% endif %}</td>
-			<td style="width: 22%; background: #1f3864; color: #fff; text-align: center; font-size: 15px; font-weight: 700;" rowspan="3">{{ _("RUBBER COMPOUND") }}</td>
-			<td style="background: #1f3864; color: #fff; text-align: center; font-size: 22px; font-weight: 700;" rowspan="3">{{ code }}</td>
-			<td style="width: 20%;"><span class="jf-label">{{ _("Doc No") }}</span> {{ code }}</td>
+			<td rowspan="3" style="width: 20%; background: #fff; text-align: center;">{% if letter_head and not no_letterhead %}{{ letter_head }}{% else %}<strong>{{ doc.company }}</strong>{% endif %}</td>
+			<td rowspan="3" class="blue" style="width: 18%; text-align: center; font-size: 17pt; font-weight: 700; line-height: 1.1;">{{ _("RUBBER") }}<br>{{ _("COMPOUND") }}</td>
+			<td rowspan="3" class="blue" style="text-align: center; font-size: 28pt; font-weight: 700;">{{ code }}</td>
+			<td class="blue" style="width: 17%; border-bottom: 1px solid #fff;">{{ _("Doc No") }}: {{ code }}</td>
 		</tr>
-		<tr><td><span class="jf-label">{{ _("Rev. No") }}</span> {{ rev }}</td></tr>
-		<tr><td><span class="jf-label">{{ _("Rev. Date") }}</span> {{ frappe.utils.format_date(doc.modified, "dd/MM/yyyy") }}</td></tr>
+		<tr><td class="blue" style="border-bottom: 1px solid #fff;">{{ _("Rev. No") }}: {{ rev }}</td></tr>
+		<tr><td class="blue">{{ _("Rev. Date") }}: {{ frappe.utils.format_date(doc.modified, "dd/MM/yyyy") }}</td></tr>
 	</table>
 
-	<table class="jf-items">
+	<table class="grid">
 		<tr>
-			<th style="width: 4%;">{{ _("Sl No") }}</th><th style="width: 8%;">MCODE</th><th style="width: 13%;">{{ _("Material Category") }}</th><th style="width: 20%;">{{ _("Material") }}</th>
-			<th>{{ _("Grade") }}</th><th class="text-right" style="width: 6%;">PHR</th>
-			<th class="text-right" style="width: 8%;">{{ _("Batch Weight") }} ({{ batch }}kg)</th><th style="width: 3%;">{{ _("UOM") }}</th>
-			<th class="text-right" style="width: 8%;">{{ _("Batch Weight") }} ({{ batch // 2 }}kg)</th><th style="width: 3%;">{{ _("UOM") }}</th>
+			<th style="width: 4%;">{{ _("Sl No:") }}</th><th style="width: 7%;">MCODE</th><th style="width: 13%;">{{ _("Material Category") }}</th><th style="width: 21%;">{{ _("Material") }}</th>
+			<th>{{ _("Grade") }}</th><th style="width: 6%;">PHR</th>{{ cols() }}
 		</tr>
 		{% set ns = namespace(n=0) %}
 		{% for st in rec.stages %}
+			{% if not loop.first %}<tr class="band"><td colspan="6">&nbsp;</td>{{ cols() }}</tr>{% endif %}
 			{% for r in st.rows %}{% set ns.n = ns.n + 1 %}
 			{% set w = (r.phr / mb_phr * batch) if mb_phr else 0 %}
 			<tr>
-				<td>{{ ns.n }}</td><td>{{ r.item_code }}</td><td>{{ r.category }}</td><td>{{ r.item }}</td><td>{{ r.grade }}</td>
-				<td class="text-right">{{ "%.2f" | format(r.phr) }}</td>
-				{{ wt(w) }}{{ wt(w / 2) }}
+				<td class="r">{{ ns.n }}</td><td class="r">{{ r.item_code }}</td><td>{{ r.category }}</td><td>{{ r.item }}</td><td>{{ r.grade }}</td>
+				<td class="r">{{ "%.2f" | format(r.phr) }}</td>{{ wt(w) }}{{ wt(w / 2) }}
 			</tr>
 			{% endfor %}
-			<tr class="jf-subtotal"><td colspan="5" class="text-right">{{ code if loop.last else (code | replace("-FB", "-MB")) }} {{ _("total PHR") }}</td>
-				<td class="text-right">{{ "%.2f" | format(st.phr) }}</td>
-				{% if loop.first %}<td class="text-right">{{ batch }}</td><td></td><td class="text-right">{{ batch // 2 }}</td><td></td>{% else %}<td colspan="4"></td>{% endif %}</tr>
+			<tr class="tot"><td colspan="5" class="r">{{ code if loop.last else (code | replace("-FB", "-MB")) }} &nbsp;{{ _("total PHR") }} :</td>
+				<td class="r">{{ "%.2f" | format(st.phr) }}</td>
+				{% if loop.first %}<td class="r">{{ batch }}</td><td></td><td class="r">{{ batch // 2 }}</td><td></td>{% else %}<td colspan="4"></td>{% endif %}</tr>
 		{% endfor %}
 	</table>
 
-	<table class="jf-box" style="margin-top: 8px;"><tr><td>
-		<strong>{{ _("Basic physical properties") }}</strong><br>
-		{{ _("Specific Gravity") }} :&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{ _("Hardness") }} : {{ _("Shore A") }}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{ _("Tensile Strength") }} : {{ _("MPa (Minimum)") }}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;EB % : {{ _("(Minimum)") }}
-	</td></tr></table>
-	<table class="jf-box" style="margin-top: 6px;"><tr><td>
-		<strong>{{ _("Distribution") }} :</strong> DC / Technical / Vendor or Purchase<br>
-		<strong>{{ _("Reason for change") }} :</strong> {{ doc.get("jf_construction_notes") or "" }}
-	</td></tr></table>
-
-	<table class="jf-box" style="margin-top: 6px;"><tr>
+	<div class="box"><strong>{{ _("Basic physical properties") }}</strong><br>
+		<strong>{{ _("Specific Gravity") }} :</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>{{ _("Hardness") }} :</strong> &nbsp;{{ _("Shore A") }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>{{ _("Tensile Strength") }} :</strong> &nbsp;{{ _("MPa (Minimum)") }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>EB % :</strong> &nbsp;{{ _("(Minimum)") }}</div>
+	<div class="box"><strong>{{ _("Distribution") }} :</strong> DC / Technical / Vendor or Purchase<br>
+		<strong>{{ _("Reason for change") }} :</strong> {{ doc.get("jf_construction_notes") or "" }}</div>
+	<table class="box" style="margin-top: 5px;"><tr>
 		<td style="width: 34%; vertical-align: top;"><strong>{{ _("Prepared By") }}</strong>{% for n in prepared %}<div>{{ n }}</div>{% endfor %}</td>
 		<td style="width: 34%; vertical-align: top;"><strong>{{ _("Checked By") }}</strong>{% for n in checked %}<div>{{ n }}</div>{% endfor %}</td>
-		<td style="vertical-align: top;" class="text-right"><strong>{{ _("Approved By") }}</strong>{% for n in approved %}<div>{{ n }}</div>{% endfor %}</td>
+		<td style="vertical-align: top;" class="r"><strong>{{ _("Approved By") }}</strong>{% for n in approved %}<div>{{ n }}</div>{% endfor %}</td>
 	</tr></table>
 </div>
