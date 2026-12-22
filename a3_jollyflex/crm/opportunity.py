@@ -21,6 +21,12 @@ RND_ROUTE = "R&D Review"
 CLOSED_STATUSES = ("Lost", "Closed", "Converted")
 
 
+def get_dashboard_data(data):
+	"""Show NPD in the Opportunity Connections tab (NPD.opportunity links back here)."""
+	data.setdefault("transactions", []).append({"label": _("R&D"), "items": ["NPD"]})
+	return data
+
+
 def validate(doc, method=None):
 	routes = {set_route(row) for row in doc.get("items") or []}
 	if NPD_TYPE in routes:

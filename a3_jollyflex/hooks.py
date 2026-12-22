@@ -312,9 +312,9 @@ doc_events = {
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
 # along with any modifications made in other Frappe apps
-# override_doctype_dashboards = {
-# 	"Task": "a3_jollyflex.task.get_dashboard_data"
-# }
+override_doctype_dashboards = {
+	"Opportunity": "a3_jollyflex.crm.opportunity.get_dashboard_data",
+}
 
 # exempt linked doctypes from being automatically cancelled
 #
