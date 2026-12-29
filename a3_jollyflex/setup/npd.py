@@ -35,12 +35,23 @@ def create_trial_item_group():
 	"""Products not yet developed; the Sales Order Approval workflow sends them through TC."""
 	if frappe.db.exists("Item Group", NPD_TRIAL_GROUP):
 		return
-	parent = "Products" if frappe.db.exists("Item Group", "Products") else frappe.db.get_value(
-		"Item Group", {"is_group": 1, "parent_item_group": ["in", ["", None]]}, "name"
-	)
 	frappe.get_doc(
-		{"doctype": "Item Group", "item_group_name": NPD_TRIAL_GROUP, "parent_item_group": parent}
+		{"doctype": "Item Group", "item_group_name": NPD_TRIAL_GROUP, "parent_item_group": trial_group_parent()}
 	).insert(ignore_permissions=True)
+
+
+def trial_group_parent():
+	"""Products, as the item master import lays out the groups. The setup wizard makes Products a leaf; it becomes a group
+	here as it does in the import, unless items already sit in it, in which case the trial group goes under the root."""
+	root = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ["in", ["", None]]}, "name")
+	products = frappe.db.get_value("Item Group", "Products", "is_group")
+	if products is None:
+		return root
+	if not int(products):
+		if frappe.db.exists("Item", {"item_group": "Products"}):
+			return root
+		frappe.db.set_value("Item Group", "Products", "is_group", 1)
+	return "Products"
 
 
 def create_project_template():
