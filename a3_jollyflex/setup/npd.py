@@ -74,11 +74,13 @@ def create_project_template():
 def create_assignment_rule():
 	if frappe.db.exists("Assignment Rule", NPD_ASSIGNMENT_RULE):
 		return
-	# no users: the site admin adds the Plant Head; the rule assigns nobody until then
+	# Created disabled: it has no users yet, and Round Robin with no users raises IndexError on every NPD
+	# Opportunity save. The site admin adds the Plant Head under Users, then unticks Disabled.
 	frappe.get_doc(
 		{
 			"doctype": "Assignment Rule",
 			"name": NPD_ASSIGNMENT_RULE,
+			"disabled": 1,
 			"document_type": "Opportunity",
 			"description": "New NPD enquiries go to the Plant Head for review.",
 			"priority": 1,

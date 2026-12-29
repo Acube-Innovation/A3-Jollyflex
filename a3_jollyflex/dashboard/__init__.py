@@ -102,7 +102,10 @@ def trend(title, months, series, doctype, date_field, filters, fmt="currency"):
 
 
 def enabled(setting_doctype, field):
-	"""Charts for features switched off on the site are left out instead of showing empty."""
+	"""Charts for features switched off on the site are left out instead of showing empty. A switch this ERPNext does not
+	have (e.g. operations and job cards before v16.62) means the feature is always on."""
+	if not frappe.get_meta(setting_doctype).has_field(field):
+		return True
 	return bool(frappe.get_cached_value(setting_doctype, setting_doctype, field))
 
 

@@ -109,16 +109,20 @@ SCRAP_STORE = "Scrap Store"
 RECYCLE_ENTRY_TYPE = "Recycle and Repurpose"
 
 
+def enable_setting(doctype, fieldname):
+	"""Turn a settings checkbox on if this ERPNext has it. v15 has no such switch for operations / batches: they are always on."""
+	if frappe.get_meta(doctype).has_field(fieldname) and not frappe.db.get_single_value(doctype, fieldname):
+		frappe.db.set_single_value(doctype, fieldname, 1)
+
+
 def setup_manufacturing():
 	setup_company_warehouses()
 	if not frappe.db.exists("Stock Entry Type", RECYCLE_ENTRY_TYPE):
 		frappe.get_doc({"doctype": "Stock Entry Type", "name": RECYCLE_ENTRY_TYPE, "purpose": "Repack"}).insert(ignore_permissions=True)
 	# off by default in v16; Jollyflex plans by operation and job card, so BOMs need it to carry routings
-	if not frappe.db.get_single_value("Manufacturing Settings", "enable_operations_and_job_cards"):
-		frappe.db.set_single_value("Manufacturing Settings", "enable_operations_and_job_cards", 1)
+	enable_setting("Manufacturing Settings", "enable_operations_and_job_cards")
 	# off by default in v16; the production sheets track a batch on every compound and hose
-	if not frappe.db.get_single_value("Stock Settings", "enable_serial_and_batch_no_for_item"):
-		frappe.db.set_single_value("Stock Settings", "enable_serial_and_batch_no_for_item", 1)
+	enable_setting("Stock Settings", "enable_serial_and_batch_no_for_item")
 	for floor in FLOORS:
 		insert({"doctype": "Plant Floor", "floor_name": floor}, floor)
 	for wtype in WORKSTATION_TYPES:

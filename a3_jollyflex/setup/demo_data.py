@@ -21,6 +21,8 @@ from datetime import date
 import frappe
 from frappe.utils import add_days, flt, getdate, today
 
+from a3_jollyflex.dashboard import enabled
+
 COMPANY = "Joll"
 START = date(2026, 1, 1)
 SEED = 26
@@ -237,7 +239,7 @@ def setup_masters():
 			continue
 		values = {"item": code, "company": COMPANY, "quantity": 1, "is_active": 1, "is_default": 1,
 			"items": [{"item_code": rm, "qty": q} for rm, q in lines]}
-		if group == "Moulded Parts" and frappe.get_single_value("Manufacturing Settings", "enable_operations_and_job_cards"):
+		if group == "Moulded Parts" and enabled("Manufacturing Settings", "enable_operations_and_job_cards"):
 			values.update(with_operations=1, operations=[{"operation": "Moulding", "workstation": random.choice(["Moulding Press 1", "Moulding Press 2"]), "time_in_mins": 6}])
 		boms[code] = keep(new("BOM", **values), submit=True).name
 	if not frappe.db.get_value("BOM", {"item": COMPOUND[0], "is_default": 1, "docstatus": 1}):

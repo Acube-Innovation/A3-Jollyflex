@@ -56,7 +56,9 @@ OPERATION_TEMPLATES = {
 
 def setup_quality():
 	# GRN / job work receipt is submitted into the Restricted Store first; QC follows, then the release to Unrestricted
-	frappe.db.set_single_value("Stock Settings", "allow_to_make_quality_inspection_after_purchase_or_delivery", 1)
+	from a3_jollyflex.setup.manufacturing import enable_setting
+
+	enable_setting("Stock Settings", "allow_to_make_quality_inspection_after_purchase_or_delivery")
 
 	param_group = {}
 	for group, params in PARAMETERS.items():
