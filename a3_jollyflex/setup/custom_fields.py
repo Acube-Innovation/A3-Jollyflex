@@ -405,49 +405,70 @@ CUSTOM_FIELDS = {
 		},
 	],
 	"Item": [
-		{
-			"fieldname": "jf_master_section",
-			"label": "Jollyflex Master Data",
-			"fieldtype": "Section Break",
-			"insert_after": "description",
-			"collapsible": 1,
-		},
-		{
-			"fieldname": "jf_tally_name",
-			"label": "Tally Name",
-			"fieldtype": "Data",
-			"insert_after": "jf_master_section",
-			"search_index": 1,
-			"print_hide": 1,
-			"description": "Stock item name in Tally and the Excel masters. Used to match delivery orders and stock reports.",
-		},
-		{
-			"fieldname": "jf_spec_no",
-			"label": "Spec No.",
-			"fieldtype": "Data",
-			"insert_after": "jf_tally_name",
-			"print_hide": 1,
-		},
-		{
-			"fieldname": "jf_master_col",
-			"fieldtype": "Column Break",
-			"insert_after": "jf_spec_no",
-		},
-		{
-			"fieldname": "jf_job_order_names",
-			"label": "Job Order Names",
-			"fieldtype": "Small Text",
-			"insert_after": "jf_master_col",
-			"print_hide": 1,
-			"description": "Production names (job orders) made under this item, one per line.",
-		},		{"fieldname": "jf_item_category", "label": "Item Category", "fieldtype": "Data", "insert_after": "jf_job_order_names", "search_index": 1,
+		# One collapsible section at the end of the Details tab, before Description. Anchored to allowed_companies: a section
+		# placed after a tab's last field (description) is pushed past the next tab break by Frappe's field sort.
+		{"fieldname": "jf_master_section", "label": "Jollyflex Master Data", "fieldtype": "Section Break", "insert_after": "allowed_companies",
+		 "collapsible": 1},
+		# column 1: identity and classification (the RM master sheet's columns, setup/rm_master.py)
+		{"fieldname": "jf_tally_name", "label": "Tally Name", "fieldtype": "Data", "insert_after": "jf_master_section", "search_index": 1,
+		 "print_hide": 1, "description": "Stock item name in Tally and the Excel masters. Used to match delivery orders and stock reports."},
+		{"fieldname": "jf_material_code", "label": "Material Code", "fieldtype": "Data", "insert_after": "jf_tally_name", "search_index": 1,
+		 "description": "Code of the material family; variants share it (BDW-10 for BDW-10-1, BDW-10-2 ...)."},
+		{"fieldname": "jf_alias_name", "label": "Alias Name", "fieldtype": "Data", "insert_after": "jf_material_code"},
+		{"fieldname": "jf_spec_no", "label": "Spec No.", "fieldtype": "Data", "insert_after": "jf_alias_name", "print_hide": 1},
+		# hose spec (the RH master sheet, setup/rh_master.py)
+		{"fieldname": "jf_brochure_codes", "label": "Brochure Codes", "fieldtype": "Data", "insert_after": "jf_spec_no"},
+		{"fieldname": "jf_idod", "label": "ID / OD (mm)", "fieldtype": "Data", "insert_after": "jf_brochure_codes",
+		 "description": "Inner / outer diameter, e.g. 38 / 50."},
+		{"fieldname": "jf_wp_bar", "label": "WP (bar)", "fieldtype": "Float", "insert_after": "jf_idod", "description": "Working pressure."},
+		{"fieldname": "jf_bp_bar", "label": "BP (bar)", "fieldtype": "Float", "insert_after": "jf_wp_bar", "description": "Burst pressure."},
+		{"fieldname": "jf_weight_per_meter", "label": "Wt/m (kg/m)", "fieldtype": "Float", "insert_after": "jf_bp_bar", "precision": "3"},
+		{"fieldname": "jf_formulation_spec", "label": "Formulation / Spec / BOM Name", "fieldtype": "Data", "insert_after": "jf_weight_per_meter"},
+		{"fieldname": "jf_rm_item_group", "label": "Item Group (Line)", "fieldtype": "Data", "insert_after": "jf_formulation_spec",
+		 "in_standard_filter": 1, "description": "Line the material is used for: RH, TH, NVC, RS, MO, ERH, MNT or Multi."},
+		{"fieldname": "jf_item_category", "label": "Item Category", "fieldtype": "Data", "insert_after": "jf_rm_item_group", "search_index": 1,
 		 "description": "RM (raw material), CNS (consumable), FG, SFG ... from the Jollyflex masters."},
 		{"fieldname": "jf_item_sub_category", "label": "Item Sub-Category", "fieldtype": "Data", "insert_after": "jf_item_category", "search_index": 1,
 		 "description": "e.g. Accelerator, Reinforcement, Synthetic Rubber."},
+		{"fieldname": "jf_tally_uom", "label": "UoM (as per Tally)", "fieldtype": "Data", "insert_after": "jf_item_sub_category"},
+		{"fieldname": "jf_alternate_uom", "label": "Alternate UoM (as per Invoice)", "fieldtype": "Link", "options": "UOM", "insert_after": "jf_tally_uom"},
+		{"fieldname": "jf_secondary_uom", "label": "Secondary UoM", "fieldtype": "Link", "options": "UOM", "insert_after": "jf_alternate_uom",
+		 "description": "Second unit the WIP is counted in (e.g. a calendered roll weighed in kg and measured in m)."},
+		# column 2: lines, brands / grades, production names
+		# heat transfer labels (the HTL master, setup/htl_master.py)
+		{"fieldname": "jf_mpn", "label": "Manufacturer Part No. (MPN)", "fieldtype": "Data", "insert_after": "jf_secondary_uom", "search_index": 1},
+		{"fieldname": "jf_label_brand", "label": "Label Brand", "fieldtype": "Data", "insert_after": "jf_mpn",
+		 "description": "Brand printed on the label (Jollyflex, Blastline, BlastOne ...)."},
+		{"fieldname": "jf_label_text_short", "label": "Label Text (Short)", "fieldtype": "Data", "insert_after": "jf_label_brand"},
+		{"fieldname": "jf_label_application", "label": "Label Application", "fieldtype": "Data", "insert_after": "jf_label_text_short",
+		 "description": "Hose the label is for, e.g. Blast Hose."},
+		{"fieldname": "jf_label_hose_size", "label": "Label Hose Size", "fieldtype": "Data", "insert_after": "jf_label_application"},
+		{"fieldname": "jf_label_width", "label": "Label Width", "fieldtype": "Data", "insert_after": "jf_label_hose_size"},
+		{"fieldname": "jf_label_colour", "label": "Label Colour", "fieldtype": "Data", "insert_after": "jf_label_width"},
+		{"fieldname": "jf_special_marking", "label": "Special Marking", "fieldtype": "Data", "insert_after": "jf_label_colour",
+		 "description": "e.g. CE."},
+		{"fieldname": "jf_source", "label": "Source", "fieldtype": "Data", "insert_after": "jf_special_marking", "description": "e.g. IMPORT."},
+		{"fieldname": "jf_vendor", "label": "Vendor", "fieldtype": "Data", "insert_after": "jf_source"},
+		{"fieldname": "jf_master_col", "fieldtype": "Column Break", "insert_after": "jf_vendor"},
 		{"fieldname": "jf_product_lines", "label": "Product Lines", "fieldtype": "Table MultiSelect", "options": "Item Product Line",
-		 "insert_after": "jf_item_sub_category",
-		 "description": "Hose lines this material is used in (a raw material can serve rubber and PVC hose)."},
-
+		 "insert_after": "jf_master_col", "description": "Hose lines this material is used in (a raw material can serve rubber and PVC hose)."},
+		{"fieldname": "jf_available_grades", "label": "Available Grades / Brands", "fieldtype": "Small Text", "insert_after": "jf_product_lines",
+		 "description": "As listed in the RM master. Each one is also a row in Brands / Grades."},
+		{"fieldname": "jf_main_part", "label": "Main Part / Product Description", "fieldtype": "Small Text", "insert_after": "jf_available_grades",
+		 "description": "The product or assembly this part is made for (moulded parts), e.g. CQP1: 1\" Nylon Blast Hose Coupling."},
+		{"fieldname": "jf_job_order_names", "label": "Job Order Names", "fieldtype": "Small Text", "insert_after": "jf_main_part",
+		 "print_hide": 1, "description": "Production names (job orders) made under this item, one per line."},
+		{"fieldname": "jf_station_routes", "label": "Routes", "fieldtype": "Table", "options": "Item Station Route", "insert_after": "jf_job_order_names",
+		 "description": "Each WIP code of this item with the station it comes from and the station it goes to (the WIP master)."},
+		{"fieldname": "jf_brand_grades", "label": "Brands / Grades", "fieldtype": "Table", "options": "Item Brand Grade",
+		 "insert_after": "jf_station_routes",
+		 "description": "Every brand and grade this item is bought as. Searching any of these names finds the item."},
+		{"fieldname": "jf_brand_search", "label": "Brand / Grade Names", "fieldtype": "Small Text", "insert_after": "jf_brand_grades",
+		 "read_only": 1, "hidden": 1, "no_copy": 1, "print_hide": 1, "report_hide": 1,
+		 "description": "The table's brand, grade and manufacturer names in one line, for the Item search (kept up to date on save)."},
+		{"fieldname": "jf_route_codes", "label": "WIP Codes", "fieldtype": "Small Text", "insert_after": "jf_brand_search",
+		 "read_only": 1, "hidden": 1, "no_copy": 1, "print_hide": 1, "report_hide": 1,
+		 "description": "The Routes table's WIP codes in one line, for the Item search (kept up to date on save)."},
 	],
 	"Material Request": [
 		{
@@ -553,5 +574,18 @@ CUSTOM_FIELDS = {
 }
 
 
+# layout fields that were replaced; removed on migrate
+RETIRED_FIELDS = {"Item": ["jf_brands_section", "jf_rm_section", "jf_rm_col"]}
+
+
 def create_custom_fields():
+	import frappe
+
+	for dt, names in RETIRED_FIELDS.items():
+		for fieldname in names:
+			if name := frappe.db.exists("Custom Field", {"dt": dt, "fieldname": fieldname}):
+				frappe.delete_doc("Custom Field", name, ignore_permissions=True)
 	_create(CUSTOM_FIELDS, ignore_validate=True, update=True)
+	from a3_jollyflex.stock.item_brand import add_to_item_search
+
+	add_to_item_search()
