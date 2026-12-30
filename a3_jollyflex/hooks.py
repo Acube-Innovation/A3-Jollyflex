@@ -53,6 +53,9 @@ doctype_js = {
 	"Quality Inspection": "public/js/buying.js",
 	"Job Card": "public/js/job_card.js",
 	"Subcontracting Order": "public/js/buying.js",
+	"Pick List": "public/js/qc_scan.js",
+	"Delivery Note": "public/js/qc_scan.js",
+	"Packing Slip": "public/js/qc_scan.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -228,6 +231,7 @@ fixtures = [
 
 doc_events = {
 	"Item": {"validate": "a3_jollyflex.stock.item_brand.validate"},
+	"Lead": {"before_insert": "a3_jollyflex.crm.lead.before_insert"},
 	"Opportunity": {
 		"validate": "a3_jollyflex.crm.opportunity.validate",
 		"on_update": "a3_jollyflex.crm.opportunity.on_update",
