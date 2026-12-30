@@ -173,7 +173,8 @@ def stock(src):
 		try:
 			insert({"doctype": "Item", "item_code": it["name"], "item_name": it["name"], "item_group": group, "stock_uom": it["unit"] or "Nos", "is_stock_item": 1,
 				"include_item_in_manufacturing": 1, "description": desc, "jf_tally_name": it["name"], "valuation_rate": it["rate"] or rates.get(it["name"], 0),
-				"jf_product_lines": [{"product_line": pl}] if pl and frappe.db.exists("Item Group", pl) else []})
+				"jf_product_lines": [{"product_line": pl}] if pl and frappe.db.exists("Item Group", pl) else [],
+				"jf_brand_grades": [{"grade": a, "remarks": "Alias in Tally"} for a in dict.fromkeys(it["aliases"])]})
 			made += 1
 		except Exception as e:
 			frappe.db.rollback()

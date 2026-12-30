@@ -227,6 +227,7 @@ fixtures = [
 # Hook on document methods and events
 
 doc_events = {
+	"Item": {"validate": "a3_jollyflex.stock.item_brand.validate"},
 	"Opportunity": {
 		"validate": "a3_jollyflex.crm.opportunity.validate",
 		"on_update": "a3_jollyflex.crm.opportunity.on_update",
